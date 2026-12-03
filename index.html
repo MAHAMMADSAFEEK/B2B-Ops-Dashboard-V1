@@ -9099,7 +9099,7 @@ function issShowRaw(pid){
 
 
 
- /* ════════════════════════════════════════════════════════════════
+/* ════════════════════════════════════════════════════════════════
    GRN TAB  (Dashboard + Project-wise)  — ONE paste, nothing else to edit
    Paste directly ABOVE the line  loadAll();  at the bottom of the <script>
    (below the navy_theme.js block, if you use it).
@@ -9306,11 +9306,13 @@ function issShowRaw(pid){
   }
 
   /* ---------- Project-wise ---------- */
+  const docKey=(r,kind)=>kind==='PO'?(r.po?(r.pno||((r.mrid||'No MR')+' · '+(r.pdS||'no date'))):''):(r.dn?(r.dno||((r.mrid||'No MR')+' · '+(r.ddS||'no date'))):'');
   function projAgg(rows){
     const g=groupBy(rows,r=>r.pid);
     return Object.entries(g).map(([pid,l])=>{const a=agg(l),f=l[0],rc={};l.forEach(r=>{if(!r.done)rc[r.rem]=(rc[r.rem]||0)+1;});
       const top=Object.entries(rc).sort((x,y)=>y[1]-x[1])[0];
-      return {pid,name:f.name||pid,city:f.city,pm:f.pm,pe:f.pe,lines:a.lines,mr:a.mr,po:a.po,dn:a.dn,grn:a.g,done:a.done,pending:a.pending,pct:a.pct,
+      const U=fn=>new Set(l.map(fn).filter(Boolean)).size;
+      return {pid,name:f.name||pid,city:f.city,pm:f.pm,pe:f.pe,lines:a.lines,bomU:U(r=>r.bom),mrU:U(r=>r.mrid),poU:U(r=>docKey(r,'PO')),dnU:U(r=>docKey(r,'DN')),grn:a.g,done:a.done,pending:a.pending,pct:a.pct,
         status:a.done===a.lines?'Completed':a.done===0?'Pending':'In progress',top:top?top[0]+' ('+top[1]+')':'—'};});
   }
   function pill(s){const c=s==='Completed'?GREEN:s==='Pending'?RED:AMBER;return `<span class="grn-pill" style="background:${c}22;color:${c};">${s}</span>`;}
@@ -9326,18 +9328,19 @@ function issShowRaw(pid){
       metric('ti-clock-exclamation','Pending',fmt(cnt('Pending')),'no line completed',RED),
       metricWithBar('ti-percentage','Avg completion',avg+'%','per project',PURP,avg,PURP),
       metric('ti-list-details','Pending lines',fmt(tot.pending),'of '+fmt(tot.lines)+' BOM lines','#e2753b')].join('');
-    const H=[['pid','Project ID'],['name','Project'],['city','City'],['pm','PM'],['lines','BOM lines','n'],['mr','MR','n'],['po','PO','n'],['dn','DN','n'],['grn','GRN','n'],['done','Done','n'],['pending','Pending','n'],['pct','Completion'],['status','Status'],['top','Top pending remark']];
-    const th=H.map(([key,l,c])=>`<th class="s ${c||''}" onclick="grnSort('${key}')">${l}${k===key?(d>0?' ▲':' ▼'):''}</th>`).join('');
+    const H=[['pid','Project ID'],['name','Project'],['city','City'],['pm','PM'],['bomU','BOM','n'],['mrU','MR','n'],['poU','PO','n'],['dnU','DN','n'],['lines','Materials','n'],['grn','GRN lines','n'],['done','Done','n'],['pending','Pending','n'],['pct','Completion'],['status','Status'],['top','Top pending remark'],['','DN / PO']];
+    const th=H.map(([key,l,c])=>key?`<th class="s ${c||''}" onclick="grnSort('${key}')">${l}${k===key?(d>0?' ▲':' ▼'):''}</th>`:`<th>${l}</th>`).join('');
     const shown=list.slice(0,G.show);
-    const body=shown.map(p=>`<tr class="k" onclick="grnProj('${q1(p.pid)}')"><td><b>${esc(p.pid)}</b></td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${esc(p.name)}">${esc(p.name)}</td><td>${esc(p.city)}</td><td>${esc(p.pm)}</td>
-      <td class="n">${p.lines}</td><td class="n">${p.mr}</td><td class="n">${p.po}</td><td class="n">${p.dn}</td><td class="n">${p.grn}</td><td class="n" style="color:${GREEN};">${p.done}</td><td class="n" style="color:${p.pending?AMBER:GREEN};font-weight:600;">${p.pending}</td>
-      <td style="min-width:130px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:80px;"><div style="width:${p.pct}%;background:${GREEN};"></div></div><b style="font-size:11px;">${p.pct}%</b></div></td><td>${pill(p.status)}</td><td style="color:var(--muted);">${esc(p.top)}</td></tr>`).join('');
+    const body=shown.map(p=>`<tr><td><b>${esc(p.pid)}</b></td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${esc(p.name)}">${esc(p.name)}</td><td>${esc(p.city)}</td><td>${esc(p.pm)}</td>
+      <td class="n">${p.bomU}</td><td class="n">${p.mrU}</td><td class="n">${p.poU}</td><td class="n">${p.dnU}</td><td class="n">${p.lines}</td><td class="n">${p.grn}</td><td class="n" style="color:${GREEN};">${p.done}</td><td class="n" style="color:${p.pending?AMBER:GREEN};font-weight:600;">${p.pending}</td>
+      <td style="min-width:130px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:80px;"><div style="width:${p.pct}%;background:${GREEN};"></div></div><b style="font-size:11px;">${p.pct}%</b></div></td><td>${pill(p.status)}</td><td style="color:var(--muted);">${esc(p.top)}</td>
+      <td><button class="grn-chip on" style="border-radius:8px;font-weight:600;white-space:nowrap;" onclick="grnProjDocs('${q1(p.pid)}')"><i class="ti ti-file-invoice"></i> View DN / PO</button></td></tr>`).join('');
     const chip=(key,l,n)=>`<button class="grn-chip${G.pf===key?' on':''}" onclick="grnPF('${key}')">${l} · ${n}</button>`;
     $('grn-proj').innerHTML=`<div class="metrics" style="grid-template-columns:repeat(6,minmax(130px,1fr));">${M}</div>
-      <div class="card"><div class="card-title"><i class="ti ti-table"></i> Project-wise GRN summary <span style="font-size:11px;font-weight:400;">· click a row for item-level detail · click a heading to sort</span></div>
+      <div class="card"><div class="card-title"><i class="ti ti-table"></i> Project-wise GRN summary <span style="font-size:11px;font-weight:400;">· unique BOM / MR / PO / DN counts · use “View DN / PO” for the document list · click a heading to sort</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">${chip('all','All',all.length)}${chip('Completed','Completed',cnt('Completed'))}${chip('In progress','In progress',cnt('In progress'))}${chip('Pending','Pending',cnt('Pending'))}
       <button class="grn-chip on" style="border-radius:8px;font-weight:600;" onclick="grnView('doc')"><i class="ti ti-file-invoice"></i> DN / PO wise report</button><span style="flex:1;"></span><input class="grn-search" id="grn-q" placeholder="Search project ID, name, city, PM…" value="${esc(G.q)}" oninput="grnSearch(this.value)"></div>
-      <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="14" class="empty" style="text-align:center;padding:20px;">No projects</td></tr>'}</tbody></table></div>
+      <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="16" class="empty" style="text-align:center;padding:20px;">No projects</td></tr>'}</tbody></table></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);"><span>Showing ${shown.length} of ${list.length} projects</span>${list.length>shown.length?`<button class="pe-clr-btn" onclick="grnMore()">Show 100 more</button>`:''}</div></div>`;
   }
 
@@ -9382,7 +9385,7 @@ function issShowRaw(pid){
       e.mats=items.size;e.qty=e.lines.reduce((s,z)=>s+z.qty,0);
       const gl=e.lines.filter(z=>z.r.g);
       e.gMats=new Set(gl.map(z=>z.r.item)).size;e.gQty=e.lines.reduce((s,z)=>s+z.r.gq,0);
-      e.pendQty=Math.max(0,e.qty-e.gQty);
+      e.pendQty=Math.max(0,e.qty-e.gQty);e.bomQty=e.lines.reduce((s,z)=>s+z.r.bq,0);e.mrQty=e.lines.reduce((s,z)=>s+z.r.mq,0);
       e.status=e.gQty<=0?'GRN Pending':(gl.length===e.lines.length&&e.gQty>=e.qty)?'Completed':'Partially received';
       const gds=gl.map(z=>z.r.gd).filter(Boolean).sort((a,b)=>b-a);
       e.lastG=gds[0]||null;
@@ -9422,17 +9425,32 @@ function issShowRaw(pid){
       <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="13" class="empty" style="text-align:center;padding:20px;">No documents</td></tr>'}</tbody></table></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);"><span>Showing ${shown.length} of ${list.length} documents${noDoc?' · '+fmt(noDoc)+' BOM lines have no PO / DN yet (not listed)':''}</span>${list.length>shown.length?`<button class="pe-clr-btn" onclick="grnDMore()">Show 100 more</button>`:''}</div></div>`;
   }
-  window.grnDoc=i=>{
-    const e=G.docs[i];if(!e)return;
+  window.grnDoc=(i,src)=>{
+    const e=(src==='p'?G.pdocs:G.docs)[i];if(!e)return;
     const kv=(a,b)=>`<span><span style="color:var(--muted);">${a}</span> <b>${b}</b></span>`;
     const top=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;">${kv('Project',esc(e.pid)+' · '+esc(e.name||''))}${kv('City',esc(e.city))}${kv('PM',esc(e.pm))}${kv('Date',fd(e.date))}${kv('Materials',e.mats)}${kv(e.kind+' Qty',fmt(e.qty))}${kv('GRN Qty','<span style="color:'+GREEN+';">'+fmt(e.gQty)+'</span>')}${kv('Pending Qty',fmt(e.pendQty))}${kv('Status',dpill(e.status))}${kv('TAT',e.tat==null?'—':e.tat+'d')}</div>`;
     const tb=e.lines.slice(0,800).map(z=>{const r=z.r,dt=e.kind==='PO'?r.pdt:r.ddt,c=r.done?GREEN:/pending/i.test(r.rem)?AMBER:BLUE;
       const t1=dd2(r.bd,r.md),t2=dd2(r.md,dt),t3=dd2(dt,r.gd),t4=dd2(r.bd,r.gd);
       return `<tr><td>${esc(r.item)}</td><td>${fd(r.bd)}</td><td class="n">${fmt(r.bq)}</td><td>${fd(r.md)}</td><td class="n">${fmt(r.mq)}</td><td>${fd(dt)}</td><td class="n">${fmt(z.qty)}</td><td>${fd(r.gd)}</td><td class="n" style="color:${GREEN};">${fmt(r.gq)}</td>
         <td class="n">${tatS(t1)}</td><td class="n">${tatS(t2)}</td><td class="n">${tatS(t3)}</td><td class="n"><b>${tatS(t4)}</b></td><td><span class="grn-pill" style="background:${c}22;color:${c};">${esc(r.rem)}</span></td></tr>`;}).join('');
-    openM(`${e.kind} · ${esc(e.ref)} <span style="color:var(--muted);font-weight:400;font-size:12px;">· BOM → GRN journey</span>`,
+    openM(`${src==='p'?`<button class="pe-clr-btn" style="margin-right:10px;" onclick="grnBack()"><i class="ti ti-arrow-left"></i> All DN / PO</button>`:''}${e.kind} · ${esc(e.ref)} <span style="color:var(--muted);font-weight:400;font-size:12px;">· BOM → GRN journey</span>`,
       top+`<div style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>Material</th><th>BOM Date</th><th class="n">BOM Qty</th><th>MR Date</th><th class="n">MR Qty</th><th>${e.kind} Date</th><th class="n">${e.kind} Qty</th><th>GRN Date</th><th class="n">GRN Qty</th><th class="n">BOM→MR</th><th class="n">MR→${e.kind}</th><th class="n">${e.kind}→GRN</th><th class="n">BOM→GRN</th><th>Remarks</th></tr></thead><tbody>${tb}</tbody></table></div>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">TAT = days between the two dates. Red = negative (the later step is dated before the earlier one in the sheet).</div>`);
+  };
+  window.grnBack=()=>grnProjDocs(G.backPid);
+  window.grnProjDocs=pid=>{
+    G.backPid=pid;
+    const rows=G.rows.filter(r=>r.vis&&r.pid===pid);if(!rows.length)return;
+    const docs=G.pdocs=buildDocs(rows).sort((a,b)=>(a.date||0)-(b.date||0));
+    const f=rows[0],a=agg(rows),po=docs.filter(e=>e.kind==='PO').length,dn=docs.filter(e=>e.kind==='DN').length;
+    const kv=(x,y)=>`<span><span style="color:var(--muted);">${x}</span> <b>${y}</b></span>`;
+    const top=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;">${kv('City',esc(f.city))}${kv('PM',esc(f.pm))}${kv('Unique PO',po)}${kv('Unique DN',dn)}${kv('BOM Qty',fmt(a.bq))}${kv('MR Qty',fmt(a.mq))}${kv('GRN Qty','<span style="color:'+GREEN+';">'+fmt(a.gq)+'</span>')}${kv('Materials not yet on a PO / DN',rows.filter(r=>!r.po&&!r.dn).length)}</div>`;
+    const tb=docs.map((e,i)=>`<tr class="k" onclick="grnDoc(${i},'p')"><td><span class="grn-pill" style="background:${e.kind==='PO'?AMBER:'#e2753b'}22;color:${e.kind==='PO'?AMBER:'#e2753b'};">${e.kind}</span></td><td><b>${esc(e.ref)}</b></td><td>${fd(e.date)}</td>
+      <td class="n">${e.mats}</td><td class="n">${fmt(e.bomQty)}</td><td class="n">${fmt(e.mrQty)}</td><td class="n">${fmt(e.qty)}</td><td class="n">${e.gMats}</td><td class="n" style="color:${GREEN};">${fmt(e.gQty)}</td><td class="n" style="color:${e.pendQty?AMBER:GREEN};font-weight:600;">${fmt(e.pendQty)}</td><td>${dpill(e.status)}</td><td class="n">${e.tat==null?'—':e.tat+'d'}</td></tr>`).join('');
+    const note=G.docCol?'':`<div class="grn-note" style="margin-bottom:10px;">The sheet has no PO / DN number column, so documents show as <b>MR ID · date</b>. Add <b>PO ID</b> / <b>DN ID</b> columns to "GRN Analysis" for real numbers.</div>`;
+    openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · DN / PO report</span>`,
+      note+top+`<table class="grn-tbl"><thead><tr><th>Type</th><th>DN / PO</th><th>Date</th><th class="n">Materials</th><th class="n">BOM Qty</th><th class="n">MR Qty</th><th class="n">DN/PO Qty</th><th class="n">GRN Materials</th><th class="n">GRN Qty</th><th class="n">Pending Qty</th><th>Final status</th><th class="n">TAT</th></tr></thead><tbody>${tb||'<tr><td colspan="12" class="empty" style="text-align:center;padding:16px;">No DN / PO raised for this project yet</td></tr>'}</tbody></table>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted);">Click a DN / PO to see only its materials with the BOM → MR → DN/PO → GRN dates and TATs.</div>`);
   };
   window.grnView=v=>{G.view=v;G.dshow=100;grnRender();};
   window.grnDSort=k=>{G.dsort=G.dsort.k===k?{k,d:-G.dsort.d}:{k,d:['kind','ref','pid','city','pm','status'].includes(k)?1:-1};G.dshow=100;grnRender();};
