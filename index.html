@@ -9145,7 +9145,7 @@ function issShowRaw(pid){
   .grn-search{font-size:12px;padding:6px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--surface2);color:var(--text);height:32px;min-width:240px;outline:none;}
   #grn-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;}
   #grn-modal.open{display:flex;}
-  #grn-modal .gm{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:1100px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  #grn-modal .gm{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:1500px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
   #grn-modal .gm-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);}
   #grn-modal .gm-b{padding:14px 18px;max-height:70vh;overflow:auto;}
   `;
@@ -9194,7 +9194,7 @@ function issShowRaw(pid){
     const h=data[0].map(x=>String(x||'').trim());
     const C=G.C={pid:colOf(h,'Project ID (SSE ID)',2),bom:colOf(h,'BOM ID',3),item:colOf(h,'item_name',5),bq:colOf(h,'BOM QTY',6),mrc:colOf(h,'MR child id',8),mq:colOf(h,'MR QTY',10),mrid:colOf(h,'MR_ID',11),typ:colOf(h,'material_request_type',12),dnc:colOf(h,'DN child id',14),dq:colOf(h,'DN qty',16),poc:colOf(h,'PO Child id',18),pq:colOf(h,'PO QTY',20),gc:colOf(h,'GRN Child id',22),gd:colOf(h,'GRN Date',23),gq:colOf(h,'GRN QTY',24),rem:colOf(h,'Remarks',26),cd:colOf(h,'Creation Date',1),mrd:colOf(h,'MR Creation Date',9),dd:colOf(h,'DN posting_date',15),pd:colOf(h,'PO Date',19),
       pon:h.findIndex(z=>/^(po|purchase ?order)[ _]?(id|name|no|number|num)$/i.test(z.trim())),dnn:h.findIndex(z=>/^(dn|delivery ?note)[ _]?(id|name|no|number|num)$/i.test(z.trim()))};
-    G.docCol=C.pon>=0||C.dnn>=0;
+    C.gn=colOf(h,'GRN_ID',-1);G.docCol=C.pon>=0||C.dnn>=0;
     const canon={};
     G.rows=[];
     for(let i=1;i<data.length;i++){
@@ -9205,7 +9205,7 @@ function issShowRaw(pid){
       G.rows.push({pid,item:String(x[C.item]||'').trim(),bom:String(x[C.bom]||'').trim(),bq:num(x[C.bq]),mq:num(x[C.mq]),pq:num(x[C.pq]),dq:num(x[C.dq]),gq,t,rem,
         mr:!!String(x[C.mrc]||x[C.mrid]||'').trim(),po:!!String(x[C.poc]||'').trim(),dn:!!String(x[C.dnc]||'').trim(),mrid:String(x[C.mrid]||'').trim(),
         bd:parseD(x[C.cd]),md:parseD(x[C.mrd]),pdt:parseD(x[C.pd]),ddt:parseD(x[C.dd]),pdS:String(x[C.pd]||'').trim(),ddS:String(x[C.dd]||'').trim(),
-        pno:C.pon>=0?String(x[C.pon]||'').trim():'',dno:C.dnn>=0?String(x[C.dnn]||'').trim():'',g:hasG,done:/^complete/i.test(rem),gd:hasG?parseD(x[C.gd]):null,
+        gno:C.gn>=0?String(x[C.gn]||'').trim():'',pno:C.pon>=0?String(x[C.pon]||'').trim():'',dno:C.dnn>=0?String(x[C.dnn]||'').trim():'',g:hasG,done:/^complete/i.test(rem),gd:hasG?parseD(x[C.gd]):null,
         city:'',pm:'',pe:'',name:'',vis:false});
     }
     G.remarks=Object.values(canon).sort();
@@ -9339,7 +9339,7 @@ function issShowRaw(pid){
     $('grn-proj').innerHTML=`<div class="metrics" style="grid-template-columns:repeat(6,minmax(130px,1fr));">${M}</div>
       <div class="card"><div class="card-title"><i class="ti ti-table"></i> Project-wise GRN summary <span style="font-size:11px;font-weight:400;">· unique BOM / MR / PO / DN counts · use “View DN / PO” for the document list · click a heading to sort</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">${chip('all','All',all.length)}${chip('Completed','Completed',cnt('Completed'))}${chip('In progress','In progress',cnt('In progress'))}${chip('Pending','Pending',cnt('Pending'))}
-      <button class="grn-chip on" style="border-radius:8px;font-weight:600;" onclick="grnView('doc')"><i class="ti ti-file-invoice"></i> DN / PO wise report</button><span style="flex:1;"></span><input class="grn-search" id="grn-q" placeholder="Search project ID, name, city, PM…" value="${esc(G.q)}" oninput="grnSearch(this.value)"></div>
+      <span style="flex:1;"></span><input class="grn-search" id="grn-q" placeholder="Search project ID, name, city, PM…" value="${esc(G.q)}" oninput="grnSearch(this.value)"></div>
       <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="16" class="empty" style="text-align:center;padding:20px;">No projects</td></tr>'}</tbody></table></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);"><span>Showing ${shown.length} of ${list.length} projects</span>${list.length>shown.length?`<button class="pe-clr-btn" onclick="grnMore()">Show 100 more</button>`:''}</div></div>`;
   }
@@ -9385,7 +9385,7 @@ function issShowRaw(pid){
       e.mats=items.size;e.qty=e.lines.reduce((s,z)=>s+z.qty,0);
       const gl=e.lines.filter(z=>z.r.g);
       e.gMats=new Set(gl.map(z=>z.r.item)).size;e.gQty=e.lines.reduce((s,z)=>s+z.r.gq,0);
-      e.pendQty=Math.max(0,e.qty-e.gQty);e.bomQty=e.lines.reduce((s,z)=>s+z.r.bq,0);e.mrQty=e.lines.reduce((s,z)=>s+z.r.mq,0);
+      e.pendQty=Math.max(0,e.qty-e.gQty);e.grnNos=[...new Set(e.lines.map(z=>z.r.gno).filter(Boolean))];e.grnTxt=e.grnNos.length?(e.grnNos.slice(0,2).join(', ')+(e.grnNos.length>2?' +'+(e.grnNos.length-2):'')):'—';e.bomQty=e.lines.reduce((s,z)=>s+z.r.bq,0);e.mrQty=e.lines.reduce((s,z)=>s+z.r.mq,0);
       e.status=e.gQty<=0?'GRN Pending':(gl.length===e.lines.length&&e.gQty>=e.qty)?'Completed':'Partially received';
       const gds=gl.map(z=>z.r.gd).filter(Boolean).sort((a,b)=>b-a);
       e.lastG=gds[0]||null;
@@ -9409,32 +9409,32 @@ function issShowRaw(pid){
       metric('ti-circle-check','Completed',fmt(all.filter(e=>e.status==='Completed').length),pct(all.filter(e=>e.status==='Completed').length,all.length)+'% of documents',GREEN),
       metric('ti-progress','Partially received',fmt(all.filter(e=>e.status==='Partially received').length),'some qty received',AMBER),
       metric('ti-clock-exclamation','GRN pending',fmt(all.filter(e=>e.status==='GRN Pending').length),'Qty pending '+fmt(sum(all.filter(e=>e.status!=='Completed'),e=>e.pendQty)),RED)].join('');
-    const H=[['kind','Type'],['ref','DN / PO'],['pid','Project'],['city','City'],['pm','PM'],['date','Date'],['mats','Materials','n'],['qty','DN/PO Qty','n'],['gMats','GRN Materials','n'],['gQty','GRN Qty','n'],['pendQty','Pending Qty','n'],['status','Status'],['tat','TAT','n']];
+    const H=[['kind','Type'],['ref','DN / PO'],['pid','Project'],['city','City'],['pm','PM'],['date','Date'],['mats','Materials','n'],['qty','DN/PO Qty','n'],['gMats','GRN Materials','n'],['gQty','GRN Qty','n'],['pendQty','Pending Qty','n'],['grnTxt','GRN No.'],['status','Status'],['tat','TAT','n']];
     const th=H.map(([key,l,c])=>`<th class="s ${c||''}" onclick="grnDSort('${key}')">${l}${k===key?(d>0?' ▲':' ▼'):''}</th>`).join('');
     const shown=list.slice(0,G.dshow);
     const body=shown.map(e=>{const i=all.indexOf(e);return `<tr class="k" onclick="grnDoc(${i})"><td><span class="grn-pill" style="background:${e.kind==='PO'?AMBER:'#e2753b'}22;color:${e.kind==='PO'?AMBER:'#e2753b'};">${e.kind}</span></td><td><b>${esc(e.ref)}</b></td><td>${esc(e.pid)}</td><td>${esc(e.city)}</td><td>${esc(e.pm)}</td><td>${fd(e.date)}</td>
-      <td class="n">${e.mats}</td><td class="n">${fmt(e.qty)}</td><td class="n">${e.gMats}</td><td class="n" style="color:${GREEN};">${fmt(e.gQty)}</td><td class="n" style="color:${e.pendQty?AMBER:GREEN};font-weight:600;">${fmt(e.pendQty)}</td><td>${dpill(e.status)}</td><td class="n">${e.tat==null?'—':e.tat+'d'}</td></tr>`;}).join('');
+      <td class="n">${e.mats}</td><td class="n">${fmt(e.qty)}</td><td class="n">${e.gMats}</td><td class="n" style="color:${GREEN};">${fmt(e.gQty)}</td><td class="n" style="color:${e.pendQty?AMBER:GREEN};font-weight:600;">${fmt(e.pendQty)}</td><td>${esc(e.grnTxt)}</td><td>${dpill(e.status)}</td><td class="n">${e.tat==null?'—':e.tat+'d'}</td></tr>`;}).join('');
     const chip=(grp,key,l,n)=>`<button class="grn-chip${G[grp]===key?' on':''}" onclick="grnDF('${grp}','${key}')">${l} · ${n}</button>`;
-    const note=G.docCol?'':`<div class="grn-note">The sheet has no PO / DN <b>number</b> column, so each document is shown as <b>MR ID · PO/DN date</b> per project. Add the PO name / DN name to the "GRN Analysis" import (columns headed <b>PO ID</b> and <b>DN ID</b>) and the real numbers appear here automatically.</div>`;
+    const note=G.docCol?'':`<div class="grn-note">The sheet has no PO / DN <b>number</b> column, so each document is shown as <b>MR ID · PO/DN date</b> per project. Add the PO name / DN name to the "GRN Analysis" import (columns <b>DN ID</b> and <b>PO_NO</b>) and the real numbers appear here automatically.</div>`;
     $('grn-proj').innerHTML=`<div style="margin-bottom:12px;"><button class="pe-clr-btn" onclick="grnView('proj')"><i class="ti ti-arrow-left"></i> Back to project list</button></div>${note}
       <div class="metrics" style="grid-template-columns:repeat(6,minmax(130px,1fr));">${M}</div>
       <div class="card"><div class="card-title"><i class="ti ti-file-invoice"></i> DN / PO wise report <span style="font-size:11px;font-weight:400;">· one row per DN / PO · materials &amp; qty against GRN · click a row for the BOM → GRN journey</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">${chip('dkind','all','All',all.length)}${chip('dkind','PO','PO',po.length)}${chip('dkind','DN','DN',dn.length)}<span style="width:12px;"></span>
         ${chip('dst','all','Any status',all.length)}${chip('dst','Completed','Completed',all.filter(e=>e.status==='Completed').length)}${chip('dst','Partially received','Partial',all.filter(e=>e.status==='Partially received').length)}${chip('dst','GRN Pending','GRN pending',all.filter(e=>e.status==='GRN Pending').length)}
         <span style="flex:1;"></span><input class="grn-search" id="grn-dq" placeholder="Search DN / PO, project, city, PM…" value="${esc(G.dq)}" oninput="grnDSearch(this.value)"></div>
-      <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="13" class="empty" style="text-align:center;padding:20px;">No documents</td></tr>'}</tbody></table></div>
+      <div class="table-wrap" style="max-height:620px;overflow:auto;"><table class="grn-tbl"><thead><tr>${th}</tr></thead><tbody>${body||'<tr><td colspan="14" class="empty" style="text-align:center;padding:20px;">No documents</td></tr>'}</tbody></table></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);"><span>Showing ${shown.length} of ${list.length} documents${noDoc?' · '+fmt(noDoc)+' BOM lines have no PO / DN yet (not listed)':''}</span>${list.length>shown.length?`<button class="pe-clr-btn" onclick="grnDMore()">Show 100 more</button>`:''}</div></div>`;
   }
   window.grnDoc=(i,src)=>{
     const e=(src==='p'?G.pdocs:G.docs)[i];if(!e)return;
     const kv=(a,b)=>`<span><span style="color:var(--muted);">${a}</span> <b>${b}</b></span>`;
-    const top=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;">${kv('Project',esc(e.pid)+' · '+esc(e.name||''))}${kv('City',esc(e.city))}${kv('PM',esc(e.pm))}${kv('Date',fd(e.date))}${kv('Materials',e.mats)}${kv(e.kind+' Qty',fmt(e.qty))}${kv('GRN Qty','<span style="color:'+GREEN+';">'+fmt(e.gQty)+'</span>')}${kv('Pending Qty',fmt(e.pendQty))}${kv('Status',dpill(e.status))}${kv('TAT',e.tat==null?'—':e.tat+'d')}</div>`;
+    const top=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;">${kv('Project',esc(e.pid)+' · '+esc(e.name||''))}${kv('City',esc(e.city))}${kv('PM',esc(e.pm))}${kv('Date',fd(e.date))}${kv('GRN No.',esc(e.grnNos.join(', ')||'—'))}${kv('Materials',e.mats)}${kv(e.kind+' Qty',fmt(e.qty))}${kv('GRN Qty','<span style="color:'+GREEN+';">'+fmt(e.gQty)+'</span>')}${kv('Pending Qty',fmt(e.pendQty))}${kv('Status',dpill(e.status))}${kv('TAT',e.tat==null?'—':e.tat+'d')}</div>`;
     const tb=e.lines.slice(0,800).map(z=>{const r=z.r,dt=e.kind==='PO'?r.pdt:r.ddt,c=r.done?GREEN:/pending/i.test(r.rem)?AMBER:BLUE;
       const t1=dd2(r.bd,r.md),t2=dd2(r.md,dt),t3=dd2(dt,r.gd),t4=dd2(r.bd,r.gd);
-      return `<tr><td>${esc(r.item)}</td><td>${fd(r.bd)}</td><td class="n">${fmt(r.bq)}</td><td>${fd(r.md)}</td><td class="n">${fmt(r.mq)}</td><td>${fd(dt)}</td><td class="n">${fmt(z.qty)}</td><td>${fd(r.gd)}</td><td class="n" style="color:${GREEN};">${fmt(r.gq)}</td>
+      return `<tr><td>${esc(r.item)}</td><td>${fd(r.bd)}</td><td class="n">${fmt(r.bq)}</td><td>${fd(r.md)}</td><td class="n">${fmt(r.mq)}</td><td>${fd(dt)}</td><td class="n">${fmt(z.qty)}</td><td>${esc(r.gno||'—')}</td><td>${fd(r.gd)}</td><td class="n" style="color:${GREEN};">${fmt(r.gq)}</td>
         <td class="n">${tatS(t1)}</td><td class="n">${tatS(t2)}</td><td class="n">${tatS(t3)}</td><td class="n"><b>${tatS(t4)}</b></td><td><span class="grn-pill" style="background:${c}22;color:${c};">${esc(r.rem)}</span></td></tr>`;}).join('');
     openM(`${src==='p'?`<button class="pe-clr-btn" style="margin-right:10px;" onclick="grnBack()"><i class="ti ti-arrow-left"></i> All DN / PO</button>`:''}${e.kind} · ${esc(e.ref)} <span style="color:var(--muted);font-weight:400;font-size:12px;">· BOM → GRN journey</span>`,
-      top+`<div style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>Material</th><th>BOM Date</th><th class="n">BOM Qty</th><th>MR Date</th><th class="n">MR Qty</th><th>${e.kind} Date</th><th class="n">${e.kind} Qty</th><th>GRN Date</th><th class="n">GRN Qty</th><th class="n">BOM→MR</th><th class="n">MR→${e.kind}</th><th class="n">${e.kind}→GRN</th><th class="n">BOM→GRN</th><th>Remarks</th></tr></thead><tbody>${tb}</tbody></table></div>
+      top+`<div style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>Material</th><th>BOM Date</th><th class="n">BOM Qty</th><th>MR Date</th><th class="n">MR Qty</th><th>${e.kind} Date</th><th class="n">${e.kind} Qty</th><th>GRN No.</th><th>GRN Date</th><th class="n">GRN Qty</th><th class="n">BOM→MR</th><th class="n">MR→${e.kind}</th><th class="n">${e.kind}→GRN</th><th class="n">BOM→GRN</th><th>Remarks</th></tr></thead><tbody>${tb}</tbody></table></div>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">TAT = days between the two dates. Red = negative (the later step is dated before the earlier one in the sheet).</div>`);
   };
   window.grnBack=()=>grnProjDocs(G.backPid);
@@ -9446,10 +9446,10 @@ function issShowRaw(pid){
     const kv=(x,y)=>`<span><span style="color:var(--muted);">${x}</span> <b>${y}</b></span>`;
     const top=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;">${kv('City',esc(f.city))}${kv('PM',esc(f.pm))}${kv('Unique PO',po)}${kv('Unique DN',dn)}${kv('BOM Qty',fmt(a.bq))}${kv('MR Qty',fmt(a.mq))}${kv('GRN Qty','<span style="color:'+GREEN+';">'+fmt(a.gq)+'</span>')}${kv('Materials not yet on a PO / DN',rows.filter(r=>!r.po&&!r.dn).length)}</div>`;
     const tb=docs.map((e,i)=>`<tr class="k" onclick="grnDoc(${i},'p')"><td><span class="grn-pill" style="background:${e.kind==='PO'?AMBER:'#e2753b'}22;color:${e.kind==='PO'?AMBER:'#e2753b'};">${e.kind}</span></td><td><b>${esc(e.ref)}</b></td><td>${fd(e.date)}</td>
-      <td class="n">${e.mats}</td><td class="n">${fmt(e.bomQty)}</td><td class="n">${fmt(e.mrQty)}</td><td class="n">${fmt(e.qty)}</td><td class="n">${e.gMats}</td><td class="n" style="color:${GREEN};">${fmt(e.gQty)}</td><td class="n" style="color:${e.pendQty?AMBER:GREEN};font-weight:600;">${fmt(e.pendQty)}</td><td>${dpill(e.status)}</td><td class="n">${e.tat==null?'—':e.tat+'d'}</td></tr>`).join('');
-    const note=G.docCol?'':`<div class="grn-note" style="margin-bottom:10px;">The sheet has no PO / DN number column, so documents show as <b>MR ID · date</b>. Add <b>PO ID</b> / <b>DN ID</b> columns to "GRN Analysis" for real numbers.</div>`;
+      <td class="n">${e.mats}</td><td class="n">${fmt(e.bomQty)}</td><td class="n">${fmt(e.mrQty)}</td><td class="n">${fmt(e.qty)}</td><td class="n">${e.gMats}</td><td class="n" style="color:${GREEN};">${fmt(e.gQty)}</td><td class="n" style="color:${e.pendQty?AMBER:GREEN};font-weight:600;">${fmt(e.pendQty)}</td><td>${esc(e.grnTxt)}</td><td>${dpill(e.status)}</td><td class="n">${e.tat==null?'—':e.tat+'d'}</td></tr>`).join('');
+    const note=G.docCol?'':`<div class="grn-note" style="margin-bottom:10px;">The sheet has no PO / DN number column, so documents show as <b>MR ID · date</b>. Add <b>DN ID</b> / <b>PO_NO</b> columns to "GRN Analysis" for real numbers.</div>`;
     openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · DN / PO report</span>`,
-      note+top+`<table class="grn-tbl"><thead><tr><th>Type</th><th>DN / PO</th><th>Date</th><th class="n">Materials</th><th class="n">BOM Qty</th><th class="n">MR Qty</th><th class="n">DN/PO Qty</th><th class="n">GRN Materials</th><th class="n">GRN Qty</th><th class="n">Pending Qty</th><th>Final status</th><th class="n">TAT</th></tr></thead><tbody>${tb||'<tr><td colspan="12" class="empty" style="text-align:center;padding:16px;">No DN / PO raised for this project yet</td></tr>'}</tbody></table>
+      note+top+`<table class="grn-tbl"><thead><tr><th>Type</th><th>DN / PO</th><th>Date</th><th class="n">Materials</th><th class="n">BOM Qty</th><th class="n">MR Qty</th><th class="n">DN/PO Qty</th><th class="n">GRN Materials</th><th class="n">GRN Qty</th><th class="n">Pending Qty</th><th>GRN No.</th><th>Final status</th><th class="n">TAT</th></tr></thead><tbody>${tb||'<tr><td colspan="13" class="empty" style="text-align:center;padding:16px;">No DN / PO raised for this project yet</td></tr>'}</tbody></table>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">Click a DN / PO to see only its materials with the BOM → MR → DN/PO → GRN dates and TATs.</div>`);
   };
   window.grnView=v=>{G.view=v;G.dshow=100;grnRender();};
