@@ -9112,7 +9112,7 @@ function issShowRaw(pid){
 (function grnTab(){
   if(window._grnInit)return;window._grnInit=true;
   const GRN_SID='1wrEQCzwAj4CiT_Xpq7za5l2kbdDq_Lhpf3RUafbuFVo',GRN_GID='124264558';
-  const G={loaded:false,loading:false,err:'',rows:[],C:null,leadRef:null,trkBy:'city',ageBy:'city',sby:{s1:'city',s2:'city',s3:'city'},ssq:{},ssh:{},aby:{s1:'proj',s2:'proj',s3:'proj'},ash:{},ul:[],ulist:[],uli:0,dl:[],ldocs:[],sub:'proj',sort:{k:'pending',d:-1},show:100,pf:'all',q:'',reg:[],view:'proj',docs:[],dsort:{k:'tat',d:-1},dkind:'all',dst:'all',dq:'',dshow:100};
+  const G={loaded:false,loading:false,err:'',rows:[],C:null,leadRef:null,trkBy:'city',ageBy:'city',sby:{s1:'city',s2:'city',s3:'city'},ssq:{},ssh:{},aby:{s1:'proj',s2:'proj',s3:'proj'},ash:{},fby:'city',ul:[],ulist:[],uli:0,dl:[],ldocs:[],sub:'proj',sort:{k:'pending',d:-1},show:100,pf:'all',q:'',reg:[],view:'proj',docs:[],dsort:{k:'tat',d:-1},dkind:'all',dst:'all',dq:'',dshow:100};
   const GREEN='#34c98a',AMBER='#f5a623',RED='#f0586a',BLUE='#4f8ef7',PURP='#9b6dff';
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const q1=s=>esc(s).replace(/'/g,"\\'");
@@ -9184,16 +9184,17 @@ function issShowRaw(pid){
     <div class="pe-filter-group"><label>BOM</label><div class="gms" id="grn-ms-bom"></div></div>
     <div class="pe-filter-group"><label>DN / PO</label><div class="gms" id="grn-ms-doc"></div></div>
     <div class="pe-filter-group"><label>GRN</label><div class="gms" id="grn-ms-grn"></div></div>
+    <div class="pe-filter-group"><label>Status (phase)</label><div class="gms" id="grn-ms-ph"></div></div>
     <div class="pe-filter-group"><label>Material type</label><div class="gms" id="grn-ms-type"></div></div>
     <div class="pe-filter-group"><label>Remarks</label><div class="gms" id="grn-ms-rem"></div></div>
     <div class="pe-fdivider"></div>
     <div class="pe-filter-actions"><span class="spacer"></span><button class="pe-clr-btn" onclick="grnClear()"><i class="ti ti-x" style="font-size:12px;"></i> Clear Filters</button><button class="pe-clr-btn" onclick="grnReload()"><i class="ti ti-refresh" style="font-size:12px;"></i> Reload sheet</button></div>
   </div>
   <div style="padding:16px 24px 24px;">
-    <div class="grn-sub"><button id="grn-b-proj" class="on" onclick="grnSub('proj')"><i class="ti ti-building-skyscraper"></i> Project-wise</button><button id="grn-b-dash" onclick="grnSub('dash')"><i class="ti ti-chart-bar"></i> Dashboard</button><button id="grn-b-s1" onclick="grnSub('s1')"><i class="ti ti-list-details"></i> BOM → MR</button><button id="grn-b-s2" onclick="grnSub('s2')"><i class="ti ti-arrows-split"></i> MR → DN / PO</button><button id="grn-b-s3" onclick="grnSub('s3')"><i class="ti ti-package-import"></i> DN / PO → GRN</button><button id="grn-b-ag" onclick="grnSub('ag')"><i class="ti ti-hourglass"></i> Aging</button></div>
+    <div class="grn-sub"><button id="grn-b-proj" class="on" onclick="grnSub('proj')"><i class="ti ti-building-skyscraper"></i> Project-wise</button><button id="grn-b-fn" onclick="grnSub('fn')"><i class="ti ti-filter"></i> Funnel</button><button id="grn-b-dash" onclick="grnSub('dash')"><i class="ti ti-chart-bar"></i> Dashboard</button><button id="grn-b-s1" onclick="grnSub('s1')"><i class="ti ti-list-details"></i> BOM → MR</button><button id="grn-b-s2" onclick="grnSub('s2')"><i class="ti ti-arrows-split"></i> MR → DN / PO</button><button id="grn-b-s3" onclick="grnSub('s3')"><i class="ti ti-package-import"></i> DN / PO → GRN</button><button id="grn-b-ag" onclick="grnSub('ag')"><i class="ti ti-hourglass"></i> Aging</button></div>
     <div id="grn-note"></div>
     <div id="grn-dash" style="display:none;"></div>
-    <div id="grn-proj"></div>
+    <div id="grn-proj"></div><div id="grn-fn" style="display:none;"></div>
     <div id="grn-s1" style="display:none;"></div><div id="grn-s2" style="display:none;"></div><div id="grn-s3" style="display:none;"></div><div id="grn-ag" style="display:none;"></div>
   </div>`;
   main.appendChild(page);
@@ -9212,6 +9213,22 @@ function issShowRaw(pid){
   }
   const _sw=switchTab;
   switchTab=function(n,b){_sw(n,b);if(n==='grn')grnOpen();};
+
+
+  /* ---------- MASTER STATUS: the exact phase every BOM line is in ---------- */
+  const PH=['MR pending','MR partial','PO pending','DN pending','PO partial','DN partial','GRN pending','GRN partial','Completed'];
+  const PHC={'MR pending':'#f0586a','MR partial':'#e2753b','PO pending':'#f5a623','DN pending':'#f5c542','PO partial':'#c9a227','DN partial':'#d9b84a','GRN pending':'#9b6dff','GRN partial':'#4f8ef7','Completed':'#34c98a'};
+  function phaseOf(r){
+    const dc=r.t==='T'?r.dq:r.t==='P'?r.pq:(r.pq||r.dq),has=r.po||r.dn;
+    if(r.done||(has&&r.g&&r.gq>0&&r.gq>=dc&&dc>0))return 'Completed';
+    if(!r.mr)return 'MR pending';
+    if(r.bq>0&&r.mq<r.bq)return 'MR partial';
+    if(!has)return r.t==='T'?'DN pending':r.t==='P'?'PO pending':'PO pending';
+    if(dc<r.mq)return r.t==='T'?'DN partial':'PO partial';
+    if(!r.g||r.gq<=0)return 'GRN pending';
+    return 'GRN partial';
+  }
+  const phPill=(p,n)=>`<span class="grn-pill" style="background:${PHC[p]}22;color:${PHC[p]};white-space:nowrap;">${p}${n!=null?' · '+fmt(n):''}</span>`;
 
   /* ---------- load + prepare ---------- */
   const colOf=(h,label,fb)=>{const n=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const i=h.findIndex(x=>n(x)===n(label));return i>=0?i:fb;};
@@ -9235,6 +9252,7 @@ function issShowRaw(pid){
         gno:C.gn>=0?String(x[C.gn]||'').trim():'',pno:C.pon>=0?String(x[C.pon]||'').trim():'',dno:C.dnn>=0?String(x[C.dnn]||'').trim():'',g:hasG,done:/^complete/i.test(rem),gd:hasG?parseD(x[C.gd]):null,
         city:'',pm:'',pe:'',name:'',vis:false});
     }
+    G.rows.forEach(r=>{r.ph=phaseOf(r);});
     G.remarks=Object.values(canon).sort();
     G.leadRef=null;
   }
@@ -9254,6 +9272,7 @@ function issShowRaw(pid){
     const dl={};vis.forEach(r=>{const p=docKey(r,'PO'),d=docKey(r,'DN');if(p)dl[p]='PO · '+p;if(d)dl[d]='DN · '+d;});
     msSet('doc',Object.keys(dl).sort().map(v=>({v,l:dl[v]})));
     msSet('grn',uq(vis.map(r=>r.gno)).map(v=>({v,l:v})));
+    msSet('ph',PH.map(v=>({v,l:v})));
     msSet('type',[{v:'P',l:'Purchase (PO → GRN)'},{v:'T',l:'Material Transfer (DN → GRN)'}]);msSet('rem',G.remarks.map(v=>({v,l:v})));
     const miss=new Set(vis.filter(r=>r.city==='Unknown').map(r=>r.pid)).size;
     $('grn-note').innerHTML=miss?`<div class="grn-note"><b>${miss}</b> project(s) in the GRN sheet are not in the Lead Tracker, so City / PM show as "Unknown".</div>`:'';
@@ -9262,10 +9281,10 @@ function issShowRaw(pid){
     if(G.loading||G.loaded)return;
     G.loading=true;G.err='';
     const ld='<div class="empty" style="padding:40px;text-align:center;"><i class="ti ti-loader-2" style="font-size:22px;"></i><br>Loading GRN Analysis sheet… (large sheet, this can take 20–40 seconds)</div>';
-    $('grn-dash').innerHTML=ld;$('grn-proj').innerHTML=ld;['s1','s2','s3','ag'].forEach(k=>$('grn-'+k).innerHTML=ld);
+    $('grn-dash').innerHTML=ld;$('grn-proj').innerHTML=ld;['s1','s2','s3','ag','fn'].forEach(k=>$('grn-'+k).innerHTML=ld);
     parseSheet(GRN_GID,GRN_SID).then(d=>{prep(d);G.loaded=true;G.loading=false;grnRender();})
       .catch(e=>{G.loading=false;G.err=String(e&&e.message||e);
-        const em=`<div class="grn-note">Could not load the GRN sheet: <b>${esc(G.err)}</b><br>Make sure the "B2B GRN Tracker" sheet is shared as <b>Anyone with the link → Viewer</b>, then press <b>Reload sheet</b>.</div>`;$('grn-dash').innerHTML=em;$('grn-proj').innerHTML=em;['s1','s2','s3','ag'].forEach(k=>$('grn-'+k).innerHTML=em);});
+        const em=`<div class="grn-note">Could not load the GRN sheet: <b>${esc(G.err)}</b><br>Make sure the "B2B GRN Tracker" sheet is shared as <b>Anyone with the link → Viewer</b>, then press <b>Reload sheet</b>.</div>`;$('grn-dash').innerHTML=em;$('grn-proj').innerHTML=em;['s1','s2','s3','ag','fn'].forEach(k=>$('grn-'+k).innerHTML=em);});
   }
 
   /* ---------- aggregation ---------- */
@@ -9277,7 +9296,7 @@ function issShowRaw(pid){
   }
   function filtered(){
     const ok=(k,v)=>!F[k].size||F[k].has(v);
-    return G.rows.filter(r=>r.vis&&ok('city',r.city)&&ok('pm',r.pm)&&ok('type',r.t)&&ok('rem',r.rem)&&ok('proj',r.pid)&&ok('bom',r.bom)&&ok('grn',r.gno)&&(!F.doc.size||F.doc.has(docKey(r,'PO'))||F.doc.has(docKey(r,'DN'))));
+    return G.rows.filter(r=>r.vis&&ok('city',r.city)&&ok('pm',r.pm)&&ok('type',r.t)&&ok('rem',r.rem)&&ok('proj',r.pid)&&ok('ph',r.ph)&&ok('bom',r.bom)&&ok('grn',r.gno)&&(!F.doc.size||F.doc.has(docKey(r,'PO'))||F.doc.has(docKey(r,'DN'))));
   }
   function groupBy(list,fn){const o={};list.forEach(r=>{const k=fn(r)||'—';(o[k]=o[k]||[]).push(r);});return o;}
   function reg(list){G.reg.push(list);return G.reg.length-1;}
@@ -9328,7 +9347,7 @@ function issShowRaw(pid){
       return `<div class="grn-click" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;" onclick="grnPop('GRN done · ${k}',${reg(l)})" title="GRN Qty ${fmt(qt)}"><span style="font-size:11px;font-weight:700;">${fmt(l.length)}</span><div style="width:70%;max-width:34px;height:${Math.max(4,Math.round(l.length/mmax*100))}px;background:${GREEN};border-radius:4px 4px 0 0;"></div><span style="font-size:10px;color:var(--muted);">${new Date(+y,+mo-1,1).toLocaleDateString('en-IN',{month:'short',year:'2-digit'})}</span></div>`;}).join('')+'</div>'
       :'<div class="empty">No GRN dates</div>';
     const dd=buildDocs(rows);
-    const cityRep=trackerHtml(rows,dd)+agingHtml(dd)+siteCard('dash','s3',mkUnits('s3',rows),rows);
+    const cityRep=statusMatrix(rows)+trackerHtml(rows,dd)+agingHtml(dd)+siteCard('dash','s3',mkUnits('s3',rows),rows);
     $('grn-dash').innerHTML=`
       <div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));">${M}</div>${cityRep}
       <div class="charts-grid" style="grid-template-columns:1fr 1fr;align-items:start;">
@@ -9345,8 +9364,9 @@ function issShowRaw(pid){
     return Object.entries(g).map(([pid,l])=>{const a=agg(l),f=l[0],rc={};l.forEach(r=>{if(!r.done)rc[r.rem]=(rc[r.rem]||0)+1;});
       const top=Object.entries(rc).sort((x,y)=>y[1]-x[1])[0];
       const U=fn=>new Set(l.map(fn).filter(Boolean)).size;
-      return {pid,name:f.name||pid,city:f.city,pm:f.pm,pe:f.pe,lines:a.lines,bomU:U(r=>r.bom),mrU:U(r=>r.mrid),poU:U(r=>docKey(r,'PO')),dnU:U(r=>docKey(r,'DN')),grnU:U(r=>r.gno),R:l,grn:a.g,done:a.done,pending:a.pending,pct:a.pct,
-        status:a.done===a.lines?'Completed':a.done===0?'Pending':'In progress',top:top?top[0]+' ('+top[1]+')':'—'};});
+      const pc={};l.forEach(r=>{pc[r.ph]=(pc[r.ph]||0)+1;});const phs=PH.filter(x=>pc[x]).map(x=>[x,pc[x]]);const opn=phs.filter(z=>z[0]!=='Completed').sort((x,y)=>y[1]-x[1]);
+      return {phs,pid,name:f.name||pid,city:f.city,pm:f.pm,pe:f.pe,lines:a.lines,bomU:U(r=>r.bom),mrU:U(r=>r.mrid),poU:U(r=>docKey(r,'PO')),dnU:U(r=>docKey(r,'DN')),grnU:U(r=>r.gno),R:l,grn:a.g,done:a.done,pending:a.pending,pct:a.pct,
+        status:a.done===a.lines?'Completed':a.done===0?'Pending':'In progress',top:opn.length?opn[0][0]+' ('+opn[0][1]+')':'Completed'};});
   }
   function pill(s){const c=s==='Completed'?GREEN:s==='Pending'?RED:AMBER;return `<span class="grn-pill" style="background:${c}22;color:${c};">${s}</span>`;}
   function renderProj(rows){
@@ -9364,12 +9384,12 @@ function issShowRaw(pid){
       metric('ti-clock-exclamation','Pending',fmt(cnt('Pending')),'no line completed',RED),
       metricWithBar('ti-percentage','Avg completion',avg+'%','per project',PURP,avg,PURP),
       metric('ti-list-details','Pending lines',fmt(tot.pending),'of '+fmt(tot.lines)+' BOM lines','#e2753b')].join('');
-    const H=[['pid','Project ID'],['name','Project'],['city','City'],['pm','PM'],['bomU','BOM','n'],['mrU','MR','n'],['poU','PO','n'],['dnU','DN','n'],['grnU','GRN','n'],['lines','Materials','n'],['done','Done','n'],['pending','Pending','n'],['oldest','Oldest pending GRN','n'],['pct','Completion'],['status','Status'],['top','Top pending remark'],['','DN / PO']];
+    const H=[['pid','Project ID'],['name','Project'],['city','City'],['pm','PM'],['bomU','BOM','n'],['mrU','MR','n'],['poU','PO','n'],['dnU','DN','n'],['grnU','GRN','n'],['lines','Materials','n'],['done','Done','n'],['pending','Pending','n'],['oldest','Oldest pending GRN','n'],['pct','Completion'],['status','Status'],['top','Phase of BOM lines'],['','DN / PO']];
     const th=H.map(([key,l,c])=>key?`<th class="s ${c||''}" onclick="grnSort('${key}')">${l}${k===key?(d>0?' ▲':' ▼'):''}</th>`:`<th>${l}</th>`).join('');
     const shown=list.slice(0,G.show);
     const body=shown.map(p=>`<tr><td><b>${esc(p.pid)}</b></td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${esc(p.name)}">${esc(p.name)}</td><td>${esc(p.city)}</td><td>${esc(p.pm)}</td>
       ${flowH(p.R)}<td class="n">${p.lines}</td><td class="n" style="color:${GREEN};">${p.done}</td><td class="n" style="color:${p.pending?AMBER:GREEN};font-weight:600;">${p.pending}</td><td class="n" style="${p.oldest>60?'color:'+RED+';':''}font-weight:600;">${p.oldest<0?'—':p.oldest+' d'}</td>
-      <td style="min-width:130px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:80px;"><div style="width:${p.pct}%;background:${GREEN};"></div></div><b style="font-size:11px;">${p.pct}%</b></div></td><td>${pill(p.status)}</td><td style="color:var(--muted);">${esc(p.top)}</td>
+      <td style="min-width:130px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:80px;"><div style="width:${p.pct}%;background:${GREEN};"></div></div><b style="font-size:11px;">${p.pct}%</b></div></td><td>${pill(p.status)}</td><td style="min-width:260px;white-space:normal;">${p.phs.map(z=>phPill(z[0],z[1])).join(' ')}</td>
       <td><button class="grn-chip on" style="border-radius:8px;font-weight:600;white-space:nowrap;" onclick="grnProjDocs('${q1(p.pid)}')"><i class="ti ti-file-invoice"></i> View DN / PO</button></td></tr>`).join('');
     const chip=(key,l,n)=>`<button class="grn-chip${G.pf===key?' on':''}" onclick="grnPF('${key}')">${l} · ${n}</button>`;
     $('grn-proj').innerHTML=`<div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));">${M}</div>
@@ -9399,6 +9419,18 @@ function issShowRaw(pid){
       top+`<table class="grn-tbl"><thead><tr><th>Item</th><th>BOM ID</th><th class="n">BOM Qty</th><th class="n">MR Qty</th><th>Type</th><th class="n">PO / DN Qty</th><th class="n">GRN Qty</th><th>Remarks</th></tr></thead><tbody>${tb}</tbody></table>`+(l.length>600?'<div style="padding:8px;color:var(--muted);font-size:12px;">First 600 lines shown.</div>':''));
   };
 
+
+
+  function statusMatrix(rows){
+    const cg=groupBy(rows,r=>r.city),cities=Object.entries(cg).sort((x,y)=>y[1].length-x[1].length).map(z=>z[0]);
+    const tot=rows.length,pm={};PH.forEach(p=>pm[p]=rows.filter(r=>r.ph===p));
+    const cell=(l,t)=>l.length?`<td class="n" style="cursor:pointer;" onclick="grnPop('${q1(t)}',${reg(l)})">${fmt(l.length)}</td>`:'<td class="n" style="color:var(--muted);">0</td>';
+    const body=PH.map(p=>{const l=pm[p];return `<tr><td>${phPill(p)}</td>${cities.map(c=>cell(l.filter(r=>r.city===c),p+' · '+c)).join('')}<td class="n" style="font-weight:700;cursor:pointer;" onclick="grnPop('${p}',${reg(l)})">${fmt(l.length)}</td><td class="n">${pct(l.length,tot)}%</td><td class="n">${fmt(l.reduce((s,r)=>s+r.bq,0))}</td></tr>`;}).join('');
+    const foot=`<tr style="font-weight:700;background:var(--surface2);"><td>Total BOM lines</td>${cities.map(c=>`<td class="n">${fmt(cg[c].length)}</td>`).join('')}<td class="n">${fmt(tot)}</td><td class="n">100%</td><td class="n">${fmt(rows.reduce((s,r)=>s+r.bq,0))}</td></tr>`;
+    return `<div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-traffic-lights"></i> Master status report <span style="font-size:11px;font-weight:400;">· exact phase of every BOM line by city · click a number for the projects</span></div>
+      <div class="table-wrap" style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>Phase</th>${cities.map(c=>`<th class="n">${esc(c)}</th>`).join('')}<th class="n">Total</th><th class="n">% of lines</th><th class="n">BOM Qty</th></tr></thead><tbody>${body}${foot}</tbody></table></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">Phase = the earliest step a BOM line is still stuck at: MR pending → MR partial (MR Qty &lt; BOM Qty) → PO / DN pending → PO / DN partial (Qty &lt; MR Qty) → GRN pending → GRN partial → Completed.</div></div>`;
+  }
 
   /* ---------- DN / PO vs GRN tracker + pending GRN aging ---------- */
   const byKey=(o,by)=>by==='city'?o.city:by==='pm'?o.pm:(o.pid+' · '+(o.name||o.pid));
@@ -9550,7 +9582,7 @@ function issShowRaw(pid){
         <div class="table-wrap" style="max-height:460px;overflow:auto;"><table class="grn-tbl"><thead><tr><th>${BYL[by]}</th>${AGE_B.map(b=>`<th class="n">${b[0]}</th>`).join('')}<th class="n">No date</th><th class="n">Total open</th><th class="n">Pending Qty</th></tr></thead>
         <tbody>${list.map(g=>arow(g)).join('')||'<tr><td colspan="10" class="empty" style="text-align:center;padding:16px;">Nothing open</td></tr>'}${list.length>1?arow(T,true):''}</tbody></table></div></div>${siteCard(stage,stage,U,rows)}`;
   }
-  function renderStages(rows){['s1','s2','s3'].forEach(s=>stageHtml(s,rows));renderAging(rows);}
+  function renderStages(rows){['s1','s2','s3'].forEach(s=>stageHtml(s,rows));renderAging(rows);$('grn-fn').innerHTML=funnelHtml(rows);}
   window.grnSBy=(s,k)=>{G.sby[s]=k;grnRender();};
   window.grnUL=(title,i)=>{
     const l=G.ulist=(G.ul[i]||[]).slice().sort((a,b)=>((b.age!=null?b.age:-1)-(a.age!=null?a.age:-1)));G.uti=title;G.uli=i;
@@ -9568,6 +9600,47 @@ function issShowRaw(pid){
       `<div style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>Material</th><th>BOM ID</th><th>BOM Date</th><th class="n">BOM Qty</th><th>MR ID</th><th>MR Date</th><th class="n">MR Qty</th><th>DN / PO</th><th>DN/PO Date</th><th class="n">DN/PO Qty</th><th>GRN No.</th><th>GRN Date</th><th class="n">GRN Qty</th><th class="n">BOM→MR</th><th class="n">MR→DN/PO</th><th class="n">DN/PO→GRN</th><th class="n">BOM→GRN</th><th>Remarks</th></tr></thead><tbody>${tb}</tbody></table></div>`);
   };
 
+
+
+  /* ---------- FUNNEL: BOM → MR → PO / DN → GRN ---------- */
+  function funnelHtml(rows){
+    const U=(L,f)=>new Set(L.map(f).filter(Boolean)).size,sum=(L,f)=>L.reduce((t,r)=>t+f(r),0);
+    const st=L=>{const mr=L.filter(r=>r.mr),pd=L.filter(r=>r.po||r.dn),g=L.filter(r=>r.g),dn=L.filter(r=>r.done);return [L,mr,pd,g,dn];};
+    const S=st(rows),T=rows.length;
+    const names=['BOM','MR created','PO / DN created','GRN received','Completed'],cols=['#9b6dff','#2bb3c0','#f5a623','#34c98a','#1f9d6b'];
+    const uniq=['BOM IDs '+fmt(U(rows,r=>r.bom)),'MR IDs '+fmt(U(S[1],r=>r.mrid)),'PO '+fmt(U(S[2],r=>docKey(r,'PO')))+' · DN '+fmt(U(S[2],r=>docKey(r,'DN'))),'GRN IDs '+fmt(U(S[3],r=>r.gno)),'fully received lines'];
+    const bars=S.map((L,i)=>{const w=Math.max(12,T?L.length/T*100:0),prev=i?S[i-1].length:T,drop=prev-L.length;
+      return `<div style="display:flex;align-items:center;gap:14px;margin-bottom:6px;">
+        <div style="width:150px;text-align:right;"><div style="font-weight:700;font-size:13px;">${names[i]}</div><div class="fs">${uniq[i]}</div></div>
+        <div style="flex:1;"><div class="grn-click" onclick="grnPop('${names[i]}',${reg(L)})" style="width:${w}%;margin:0 auto;height:46px;border-radius:${i===0?'10px 10px':'4px 4px'} 4px 4px;background:linear-gradient(90deg,${cols[i]},${cols[i]}cc);display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:700;clip-path:polygon(0 0,100% 0,${100-(i<4?1.5:0)}% 100%,${i<4?1.5:0}% 100%);"><span style="font-size:17px;">${fmt(L.length)}</span><span style="font-size:11px;font-weight:500;opacity:.9;">lines · Qty ${fmt(sum(L,r=>i===0?r.bq:i===1?r.mq:i===2?(r.t==='T'?r.dq:r.pq):i===3?r.gq:r.gq))}</span></div></div>
+        <div style="width:190px;font-size:11px;color:var(--muted);">${i?`<b style="color:var(--text);">${pct(L.length,prev)}%</b> of previous · <a style="color:${RED};cursor:pointer;" onclick="grnPop('Stuck before ${names[i]}',${reg(S[i-1].filter(r=>!L.includes(r)))})">${fmt(drop)} stuck</a>`:'<b style="color:var(--text);">100%</b> start'}<br>${pct(L.length,T)}% of BOM</div></div>
+        ${i<4?`<div style="text-align:center;color:var(--muted);font-size:14px;line-height:10px;margin:-2px 0 4px;">▼</div>`:''}`;}).join('');
+    // branches
+    const br=(title,col,L,k)=>{const x=st(L),nm=['BOM lines','MR created',k+' created','GRN received','Completed'],n0=L.length||1;
+      return `<div class="card"><div class="card-title"><i class="ti ti-git-branch"></i> ${title} <span style="font-size:11px;font-weight:400;">· ${fmt(L.length)} lines</span></div>`+x.map((l,i)=>`<div class="grn-row grn-click" onclick="grnPop('${title} · ${nm[i]}',${reg(l)})"><div class="grn-lbl" style="width:105px;">${nm[i]}</div><div class="grn-track" style="height:12px;"><div style="width:${pct(l.length,n0)}%;background:${i===0?'#9b6dff':i===3||i===4?GREEN:col};"></div></div><div class="grn-val" style="min-width:110px;"><b>${fmt(l.length)}</b> · ${pct(l.length,n0)}%</div></div>`).join('')+
+        `<div class="fs" style="margin-top:6px;">${k} IDs ${fmt(U(x[2],r=>docKey(r,k)))} · GRN IDs ${fmt(U(x[3],r=>r.gno))}</div></div>`;};
+    const P=rows.filter(r=>r.t==='P'),Tr=rows.filter(r=>r.t==='T');
+    // hierarchy family strip
+    const fam=[['BOM',U(rows,r=>r.bom),'#9b6dff',''],['MR',U(S[1],r=>r.mrid),'#2bb3c0',(U(S[1],r=>r.mrid)/Math.max(1,U(rows,r=>r.bom))).toFixed(1)+' per BOM'],['PO',U(S[2],r=>docKey(r,'PO')),'#f5a623',(U(S[2],r=>docKey(r,'PO'))/Math.max(1,U(S[1],r=>r.mrid))).toFixed(1)+' per MR'],['DN',U(S[2],r=>docKey(r,'DN')),'#e2753b',(U(S[2],r=>docKey(r,'DN'))/Math.max(1,U(S[1],r=>r.mrid))).toFixed(1)+' per MR'],['GRN',U(S[3],r=>r.gno),'#34c98a',(U(S[3],r=>r.gno)/Math.max(1,U(S[2],r=>docKey(r,'PO'))+U(S[2],r=>docKey(r,'DN')))).toFixed(1)+' per PO / DN']];
+    const famH=fam.map((z,i)=>`<div style="flex:1;min-width:120px;padding:10px 12px;border-radius:10px;border:1px solid var(--border2);border-top:3px solid ${z[2]};background:var(--surface2);"><div style="font-size:11px;color:var(--muted);">${i===0?'Parent':i===1?'Child of BOM':i<4?'Child of MR':'Child of PO / DN'}</div><div style="font-size:20px;font-weight:800;">${fmt(z[1])}</div><div style="font-size:12px;font-weight:600;color:${z[2]};">${z[0]}</div><div class="fs">${z[3]||'unique IDs'}</div></div>${i<4?'<div style="align-self:center;color:var(--muted);">→</div>':''}`).join('');
+    // by table
+    const by=G.fby,gm=groupBy(rows,r=>byKey(r,by));
+    const lst=Object.entries(gm).map(([k,L])=>[k,st(L)]).sort((x,y)=>y[1][0].length-x[1][0].length);
+    const mini=(n,t,c)=>`<td style="min-width:110px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:60px;"><div style="width:${pct(n,t)}%;background:${c};"></div></div><b style="font-size:11px;">${pct(n,t)}%</b></div></td>`;
+    const rw=([k,x],b)=>`<tr${b?' style="font-weight:700;background:var(--surface2);"':''}><td title="${esc(k)}" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;">${esc(k)}</td><td class="n">${fmt(x[0].length)}</td><td class="n">${fmt(x[1].length)}</td>${mini(x[1].length,x[0].length,'#2bb3c0')}<td class="n">${fmt(x[2].length)}</td>${mini(x[2].length,x[1].length||1,'#f5a623')}<td class="n">${fmt(x[3].length)}</td>${mini(x[3].length,x[2].length||1,GREEN)}<td class="n">${fmt(x[4].length)}</td>${mini(x[4].length,x[0].length,'#1f9d6b')}</tr>`;
+    const tb=[['Total',S]];
+    const chips=['city','pm','proj'].map(k=>`<button class="grn-chip${by===k?' on':''}" onclick="grnFBy('${k}')">By ${k==='proj'?'Site':BYL[k]}</button>`).join(' ');
+    // phase distribution bar
+    const pcnt=PH.map(p=>[p,rows.filter(r=>r.ph===p)]);
+    const dist=`<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px;">${pcnt.map(([p,l])=>l.length?`<div title="${p} · ${l.length}" style="width:${l.length/Math.max(1,T)*100}%;background:${PHC[p]};"></div>`:'').join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${pcnt.map(([p,l])=>`<span class="grn-click" onclick="grnPop('${p}',${reg(l)})">${phPill(p,l.length)}</span>`).join('')}</div>`;
+    return `<div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-filter"></i> BOM → MR → PO / DN → GRN funnel <span style="font-size:11px;font-weight:400;">· BOM lines flowing down the chain · click a bar or "stuck" for the projects</span></div>${famH.length?`<div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px;">${famH}</div>`:''}${bars}</div>
+      <div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-traffic-lights"></i> Where the BOM lines are stuck <span style="font-size:11px;font-weight:400;">· master status split</span></div>${dist}</div>
+      <div class="charts-grid" style="grid-template-columns:1fr 1fr;align-items:start;">${br('Purchase branch · BOM → MR → PO → GRN','#f5a623',P,'PO')}${br('Material Transfer branch · BOM → MR → DN → GRN','#e2753b',Tr,'DN')}</div>
+      <div class="card"><div class="card-title"><i class="ti ti-table"></i> Funnel conversion <span style="font-size:11px;font-weight:400;">· lines at each stage and % converted from the previous stage</span></div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">${chips}</div>
+        <div class="table-wrap" style="max-height:480px;overflow:auto;"><table class="grn-tbl"><thead><tr><th>${by==='proj'?'Site':BYL[by]}</th><th class="n">BOM lines</th><th class="n">MR created</th><th>MR % of BOM</th><th class="n">PO / DN created</th><th>% of MR</th><th class="n">GRN received</th><th>% of PO / DN</th><th class="n">Completed</th><th>% of BOM</th></tr></thead><tbody>${lst.slice(0,300).map(z=>rw(z)).join('')}${lst.length>1?rw(['Total',S],true):''}</tbody></table></div></div>`;
+  }
+  window.grnFBy=k=>{G.fby=k;grnRender();};
 
   /* ---------- Aging tab: MR aging, DN / PO aging, GRN aging ---------- */
   const AGS={s1:{t:'MR aging',sub:'BOM → MR pendency · BOM items with no / partial MR · age since BOM date',what:'BOM'},
@@ -9702,7 +9775,7 @@ function issShowRaw(pid){
   window.grnDSearch=val=>{G.dq=val;G.dshow=100;grnRender();const el=$('grn-dq');if(el){el.focus();el.setSelectionRange(val.length,val.length);}};
 
   /* ---------- multi-select filters ---------- */
-  const F={city:new Set(),pm:new Set(),proj:new Set(),bom:new Set(),doc:new Set(),grn:new Set(),type:new Set(),rem:new Set()},MS={};
+  const F={city:new Set(),pm:new Set(),proj:new Set(),bom:new Set(),doc:new Set(),grn:new Set(),type:new Set(),rem:new Set(),ph:new Set()},MS={};
   function msLabel(k){const root=$('grn-ms-'+k);if(!root)return;const n=F[k].size,b=root.querySelector('.gms-b span');if(!b)return;
     const o=(MS[k]&&MS[k].opts)||[];b.textContent=n===0?'All':n===1?((o.find(z=>F[k].has(z.v))||{}).l||[...F[k]][0]):n+' selected';root.classList.toggle('on',n>0);}
   function msList(k){const m=MS[k],root=$('grn-ms-'+k);if(!m||!root)return;const q=(m.q||'').toLowerCase();
@@ -9724,7 +9797,7 @@ function issShowRaw(pid){
   window.grnOpen=()=>{if(!G.loaded)load();else grnRender();};
   window.grnReload=()=>{G.loaded=false;G.loading=false;load();};
   window.grnClear=()=>{Object.keys(F).forEach(k=>{F[k].clear();msLabel(k);msList(k);});grnRender();};
-  window.grnSub=s=>{G.sub=s;if(s==='proj'&&G.view!=='proj'){G.view='proj';if(G.loaded)grnRender();}['dash','proj','s1','s2','s3','ag'].forEach(k=>{$('grn-'+k).style.display=s===k?'':'none';$('grn-b-'+k).classList.toggle('on',s===k);});};
+  window.grnSub=s=>{G.sub=s;if(s==='proj'&&G.view!=='proj'){G.view='proj';if(G.loaded)grnRender();}['dash','proj','fn','s1','s2','s3','ag'].forEach(k=>{$('grn-'+k).style.display=s===k?'':'none';$('grn-b-'+k).classList.toggle('on',s===k);});};
   window.grnSort=k=>{G.sort=G.sort.k===k?{k,d:-G.sort.d}:{k,d:['pid','name','city','pm','status','top'].includes(k)?1:-1};G.show=100;grnRender();};
   window.grnPF=k=>{G.pf=k;G.show=100;grnRender();};
   window.grnMore=()=>{G.show+=100;grnRender();};
