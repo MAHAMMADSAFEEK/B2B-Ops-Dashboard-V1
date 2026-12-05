@@ -9262,7 +9262,7 @@ function issShowRaw(pid){
     D.lead.r.forEach(x=>{const p=lv(x,LEAD_COL.PID);if(p)lr[p]=x;});
     G.rows.forEach(r=>{const l=lr[r.pid];
       if(!l&&!isAdmin){r.vis=false;return;}r.vis=true;
-      r.city=l?lv(l,LEAD_COL.CITY)||'Unknown':'Unknown';r.pm=l?lv(l,LEAD_COL.CITYMGR)||'(No PM)':'(Not in Lead Tracker)';r.pe=l?lv(l,LEAD_COL.PE):'';r.name=l?lv(l,LEAD_COL.PNAME):'';});
+      r.city=l?lv(l,LEAD_COL.CITY)||'Unknown':'Unknown';r.pm=l?lv(l,LEAD_COL.CITYMGR)||'(No PM)':'(Not in Lead Tracker)';r.pe=l?lv(l,LEAD_COL.PE):'';r.ch=l?lv(l,LEAD_COL.CLUSTER):'';r.name=l?lv(l,LEAD_COL.PNAME):'';});
     const vis=G.rows.filter(r=>r.vis);
     const uq=a=>[...new Set(a)].filter(Boolean).sort((x,y)=>String(x).localeCompare(String(y)));
     const pn={};vis.forEach(r=>{if(!pn[r.pid])pn[r.pid]=r.name;});
@@ -9585,12 +9585,12 @@ function issShowRaw(pid){
   function renderStages(rows){['s1','s2','s3'].forEach(s=>stageHtml(s,rows));renderAging(rows);$('grn-fn').innerHTML=funnelHtml(rows);}
   window.grnSBy=(s,k)=>{G.sby[s]=k;grnRender();};
   window.grnUL=(title,i)=>{
-    const l=G.ulist=(G.ul[i]||[]).slice().sort((a,b)=>((b.age!=null?b.age:-1)-(a.age!=null?a.age:-1)));G.uti=title;G.uli=i;
+    G.pst='';const l=G.ulist=(G.ul[i]||[]).slice().sort((a,b)=>((b.age!=null?b.age:-1)-(a.age!=null?a.age:-1)));G.uti=title;G.uli=i;
     const tb=l.slice(0,500).map((u,n)=>{const c=SC[u.st];return `<tr class="k" onclick="grnUnit(${n})"><td><b>${esc(u.ref)}</b>${u.kind?` <span style="color:var(--muted);font-size:11px;">${u.kind}</span>`:''}</td><td>${esc(u.pid)}</td><td>${esc(u.city)}</td><td>${esc(u.pm)}</td><td>${fd(u.date)}</td><td class="n">${u.age==null?'—':u.age+'d'}</td><td class="n">${u.n}</td><td class="n">${fmt(u.qty)}</td><td class="n" style="color:${GREEN};">${fmt(u.dq)}</td><td class="n" style="color:${u.pend?AMBER:GREEN};font-weight:600;">${fmt(u.pend)}</td><td><span class="grn-pill" style="background:${c}22;color:${c};">${u.st==='done'?'Done':u.st==='part'?'Partial':'Pending'}</span></td></tr>`;}).join('');
     openM(esc(title)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${l.length}</span>`,
       `<table class="grn-tbl"><thead><tr><th>Ref</th><th>Project</th><th>City</th><th>PM</th><th>Date</th><th class="n">Age</th><th class="n">Lines</th><th class="n">Qty</th><th class="n">Done Qty</th><th class="n">Pending Qty</th><th>Status</th></tr></thead><tbody>${tb}</tbody></table>`+(l.length>500?'<div style="padding:8px;color:var(--muted);font-size:12px;">First 500 shown.</div>':'')+'<div style="margin-top:8px;font-size:11px;color:var(--muted);">Click a row for the material-wise BOM → GRN journey.</div>');
   };
-  window.grnBackU=()=>grnUL(G.uti,G.uli);
+  window.grnBackU=()=>G.pst?grnPend(G.pst):grnUL(G.uti,G.uli);
   window.grnUnit=n=>{
     const u=G.ulist[n];if(!u)return;
     const tb=u.lines.slice(0,800).map(z=>{const r=z.r,dn=r.t==='T'?r.dno||(r.dn?'DN':''):r.pno||(r.po?'PO':''),dt=r.t==='T'?r.ddt:r.pdt,dq=r.t==='T'?r.dq:r.pq,c=r.done?GREEN:/pending/i.test(r.rem)?AMBER:BLUE;
@@ -9607,39 +9607,67 @@ function issShowRaw(pid){
     const U=(L,f)=>new Set(L.map(f).filter(Boolean)).size,sum=(L,f)=>L.reduce((t,r)=>t+f(r),0);
     const st=L=>{const mr=L.filter(r=>r.mr),pd=L.filter(r=>r.po||r.dn),g=L.filter(r=>r.g),dn=L.filter(r=>r.done);return [L,mr,pd,g,dn];};
     const S=st(rows),T=rows.length;
-    const names=['BOM','MR created','PO / DN created','GRN received','Completed'],cols=['#9b6dff','#2bb3c0','#f5a623','#34c98a','#1f9d6b'];
+    const SK=['#1b5fd0','#2f7fe8','#4aa3ff','#7dc1ff','#b3dcff'],TX=['#ffffff','#ffffff','#ffffff','#0b2a55','#0b2a55'];
+    const names=['BOM','MR created','PO / DN created','GRN received','Completed'];
     const uniq=['BOM IDs '+fmt(U(rows,r=>r.bom)),'MR IDs '+fmt(U(S[1],r=>r.mrid)),'PO '+fmt(U(S[2],r=>docKey(r,'PO')))+' · DN '+fmt(U(S[2],r=>docKey(r,'DN'))),'GRN IDs '+fmt(U(S[3],r=>r.gno)),'fully received lines'];
-    const bars=S.map((L,i)=>{const w=Math.max(12,T?L.length/T*100:0),prev=i?S[i-1].length:T,drop=prev-L.length;
-      return `<div style="display:flex;align-items:center;gap:14px;margin-bottom:6px;">
-        <div style="width:150px;text-align:right;"><div style="font-weight:700;font-size:13px;">${names[i]}</div><div class="fs">${uniq[i]}</div></div>
-        <div style="flex:1;"><div class="grn-click" onclick="grnPop('${names[i]}',${reg(L)})" style="width:${w}%;margin:0 auto;height:46px;border-radius:${i===0?'10px 10px':'4px 4px'} 4px 4px;background:linear-gradient(90deg,${cols[i]},${cols[i]}cc);display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:700;clip-path:polygon(0 0,100% 0,${100-(i<4?1.5:0)}% 100%,${i<4?1.5:0}% 100%);"><span style="font-size:17px;">${fmt(L.length)}</span><span style="font-size:11px;font-weight:500;opacity:.9;">lines · Qty ${fmt(sum(L,r=>i===0?r.bq:i===1?r.mq:i===2?(r.t==='T'?r.dq:r.pq):i===3?r.gq:r.gq))}</span></div></div>
-        <div style="width:190px;font-size:11px;color:var(--muted);">${i?`<b style="color:var(--text);">${pct(L.length,prev)}%</b> of previous · <a style="color:${RED};cursor:pointer;" onclick="grnPop('Stuck before ${names[i]}',${reg(S[i-1].filter(r=>!L.includes(r)))})">${fmt(drop)} stuck</a>`:'<b style="color:var(--text);">100%</b> start'}<br>${pct(L.length,T)}% of BOM</div></div>
-        ${i<4?`<div style="text-align:center;color:var(--muted);font-size:14px;line-height:10px;margin:-2px 0 4px;">▼</div>`:''}`;}).join('');
-    // branches
-    const br=(title,col,L,k)=>{const x=st(L),nm=['BOM lines','MR created',k+' created','GRN received','Completed'],n0=L.length||1;
-      return `<div class="card"><div class="card-title"><i class="ti ti-git-branch"></i> ${title} <span style="font-size:11px;font-weight:400;">· ${fmt(L.length)} lines</span></div>`+x.map((l,i)=>`<div class="grn-row grn-click" onclick="grnPop('${title} · ${nm[i]}',${reg(l)})"><div class="grn-lbl" style="width:105px;">${nm[i]}</div><div class="grn-track" style="height:12px;"><div style="width:${pct(l.length,n0)}%;background:${i===0?'#9b6dff':i===3||i===4?GREEN:col};"></div></div><div class="grn-val" style="min-width:110px;"><b>${fmt(l.length)}</b> · ${pct(l.length,n0)}%</div></div>`).join('')+
+    const qf=[r=>r.bq,r=>r.mq,r=>r.t==='T'?r.dq:r.pq,r=>r.gq,r=>r.gq];
+    const pend=[null,'s1','s2','s3',null];
+    // one SVG so labels, funnel and buttons scale together and always fit
+    const RH=64,VW=1300,CX=650,MAXW=760,MINW=150;
+    const wd=S.map(L=>Math.max(MINW,T?L.length/T*MAXW:MINW));
+    let svg='';
+    S.forEach((L,i)=>{const y=i*RH,top=wd[i],bot=i<4?wd[i+1]:wd[i]*0.82,prev=i?S[i-1].length:T;
+      const pts=`${CX-top/2},${y} ${CX+top/2},${y} ${CX+bot/2},${y+RH} ${CX-bot/2},${y+RH}`;
+      svg+=`<g class="grn-click" onclick="grnPop('${names[i]}',${reg(L)})"><polygon points="${pts}" fill="${SK[i]}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="${CX}" y="${y+27}" text-anchor="middle" font-size="21" font-weight="800" fill="${TX[i]}">${fmt(L.length)}</text>
+        <text x="${CX}" y="${y+46}" text-anchor="middle" font-size="11.5" fill="${TX[i]}" opacity=".92">lines · Qty ${fmt(sum(L,qf[i]))}</text></g>
+        <text x="200" y="${y+28}" text-anchor="end" font-size="15" font-weight="700" style="fill:var(--text)">${names[i]}</text>
+        <text x="200" y="${y+46}" text-anchor="end" font-size="11" style="fill:var(--muted)">${uniq[i]}</text>
+        <text x="1050" y="${y+22}" font-size="12.5" style="fill:var(--text)"><tspan font-weight="700">${i?pct(L.length,prev)+'%':'100%'}</tspan><tspan style="fill:var(--muted)">${i?' of previous':' start'} · ${pct(L.length,T)}% of BOM</tspan></text>`;
+      if(pend[i]){const n=prev-L.length;
+        svg+=`<text x="1050" y="${y+40}" font-size="11.5" fill="#f0586a">${fmt(n)} pending</text>
+        <g class="grn-click" onclick="grnPend('${pend[i]}')"><rect x="1050" y="${y+44}" width="140" height="17" rx="8.5" fill="#4aa3ff"/><text x="1120" y="${y+56}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">View pendency ›</text></g>`;}
+      else if(i===4){svg+=`<text x="1050" y="${y+40}" font-size="11.5" fill="#f0586a">${fmt(S[3].length-L.length)} received, not completed</text>`;}
+    });
+    const funnel=`<svg viewBox="0 0 ${VW} ${RH*5}" style="width:100%;height:auto;display:block;" role="img" aria-label="BOM to GRN funnel">${svg}</svg>`;
+    // branches (blue & white)
+    const br=(title,L,k)=>{const x=st(L),nm=['BOM lines','MR created',k+' created','GRN received','Completed'],n0=L.length||1;
+      return `<div class="card"><div class="card-title"><i class="ti ti-git-branch"></i> ${title} <span style="font-size:11px;font-weight:400;">· ${fmt(L.length)} lines</span></div>`+x.map((l,i)=>`<div class="grn-row grn-click" onclick="grnPop('${title} · ${nm[i]}',${reg(l)})"><div class="grn-lbl" style="width:105px;">${nm[i]}</div><div class="grn-track" style="height:12px;"><div style="width:${pct(l.length,n0)}%;background:${SK[i]};"></div></div><div class="grn-val" style="min-width:110px;"><b>${fmt(l.length)}</b> · ${pct(l.length,n0)}%</div></div>`).join('')+
         `<div class="fs" style="margin-top:6px;">${k} IDs ${fmt(U(x[2],r=>docKey(r,k)))} · GRN IDs ${fmt(U(x[3],r=>r.gno))}</div></div>`;};
     const P=rows.filter(r=>r.t==='P'),Tr=rows.filter(r=>r.t==='T');
-    // hierarchy family strip
-    const fam=[['BOM',U(rows,r=>r.bom),'#9b6dff',''],['MR',U(S[1],r=>r.mrid),'#2bb3c0',(U(S[1],r=>r.mrid)/Math.max(1,U(rows,r=>r.bom))).toFixed(1)+' per BOM'],['PO',U(S[2],r=>docKey(r,'PO')),'#f5a623',(U(S[2],r=>docKey(r,'PO'))/Math.max(1,U(S[1],r=>r.mrid))).toFixed(1)+' per MR'],['DN',U(S[2],r=>docKey(r,'DN')),'#e2753b',(U(S[2],r=>docKey(r,'DN'))/Math.max(1,U(S[1],r=>r.mrid))).toFixed(1)+' per MR'],['GRN',U(S[3],r=>r.gno),'#34c98a',(U(S[3],r=>r.gno)/Math.max(1,U(S[2],r=>docKey(r,'PO'))+U(S[2],r=>docKey(r,'DN')))).toFixed(1)+' per PO / DN']];
+    const nB=U(rows,r=>r.bom),nM=U(S[1],r=>r.mrid),nP=U(S[2],r=>docKey(r,'PO')),nD=U(S[2],r=>docKey(r,'DN')),nG=U(S[3],r=>r.gno);
+    const fam=[['BOM',nB,SK[0],''],['MR',nM,SK[1],(nM/Math.max(1,nB)).toFixed(1)+' per BOM'],['PO',nP,SK[2],(nP/Math.max(1,nM)).toFixed(1)+' per MR'],['DN',nD,SK[3],(nD/Math.max(1,nM)).toFixed(1)+' per MR'],['GRN',nG,SK[4],(nG/Math.max(1,nP+nD)).toFixed(1)+' per PO / DN']];
     const famH=fam.map((z,i)=>`<div style="flex:1;min-width:120px;padding:10px 12px;border-radius:10px;border:1px solid var(--border2);border-top:3px solid ${z[2]};background:var(--surface2);"><div style="font-size:11px;color:var(--muted);">${i===0?'Parent':i===1?'Child of BOM':i<4?'Child of MR':'Child of PO / DN'}</div><div style="font-size:20px;font-weight:800;">${fmt(z[1])}</div><div style="font-size:12px;font-weight:600;color:${z[2]};">${z[0]}</div><div class="fs">${z[3]||'unique IDs'}</div></div>${i<4?'<div style="align-self:center;color:var(--muted);">→</div>':''}`).join('');
-    // by table
     const by=G.fby,gm=groupBy(rows,r=>byKey(r,by));
     const lst=Object.entries(gm).map(([k,L])=>[k,st(L)]).sort((x,y)=>y[1][0].length-x[1][0].length);
     const mini=(n,t,c)=>`<td style="min-width:110px;"><div style="display:flex;align-items:center;gap:6px;"><div class="grn-track" style="width:60px;"><div style="width:${pct(n,t)}%;background:${c};"></div></div><b style="font-size:11px;">${pct(n,t)}%</b></div></td>`;
-    const rw=([k,x],b)=>`<tr${b?' style="font-weight:700;background:var(--surface2);"':''}><td title="${esc(k)}" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;">${esc(k)}</td><td class="n">${fmt(x[0].length)}</td><td class="n">${fmt(x[1].length)}</td>${mini(x[1].length,x[0].length,'#2bb3c0')}<td class="n">${fmt(x[2].length)}</td>${mini(x[2].length,x[1].length||1,'#f5a623')}<td class="n">${fmt(x[3].length)}</td>${mini(x[3].length,x[2].length||1,GREEN)}<td class="n">${fmt(x[4].length)}</td>${mini(x[4].length,x[0].length,'#1f9d6b')}</tr>`;
-    const tb=[['Total',S]];
+    const rw=([k,x],b)=>`<tr${b?' style="font-weight:700;background:var(--surface2);"':''}><td title="${esc(k)}" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;">${esc(k)}</td><td class="n">${fmt(x[0].length)}</td><td class="n">${fmt(x[1].length)}</td>${mini(x[1].length,x[0].length,SK[1])}<td class="n">${fmt(x[2].length)}</td>${mini(x[2].length,x[1].length||1,SK[2])}<td class="n">${fmt(x[3].length)}</td>${mini(x[3].length,x[2].length||1,SK[3])}<td class="n">${fmt(x[4].length)}</td>${mini(x[4].length,x[0].length,SK[4])}</tr>`;
     const chips=['city','pm','proj'].map(k=>`<button class="grn-chip${by===k?' on':''}" onclick="grnFBy('${k}')">By ${k==='proj'?'Site':BYL[k]}</button>`).join(' ');
-    // phase distribution bar
     const pcnt=PH.map(p=>[p,rows.filter(r=>r.ph===p)]);
     const dist=`<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px;">${pcnt.map(([p,l])=>l.length?`<div title="${p} · ${l.length}" style="width:${l.length/Math.max(1,T)*100}%;background:${PHC[p]};"></div>`:'').join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${pcnt.map(([p,l])=>`<span class="grn-click" onclick="grnPop('${p}',${reg(l)})">${phPill(p,l.length)}</span>`).join('')}</div>`;
-    return `<div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-filter"></i> BOM → MR → PO / DN → GRN funnel <span style="font-size:11px;font-weight:400;">· BOM lines flowing down the chain · click a bar or "stuck" for the projects</span></div>${famH.length?`<div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px;">${famH}</div>`:''}${bars}</div>
+    return `<div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-filter"></i> BOM → MR → PO / DN → GRN funnel <span style="font-size:11px;font-weight:400;">· BOM lines flowing down the chain · click a stage for the projects, "View pendency" for what is pending</span></div><div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px;">${famH}</div>${funnel}</div>
       <div class="card" style="margin-bottom:12px;"><div class="card-title"><i class="ti ti-traffic-lights"></i> Where the BOM lines are stuck <span style="font-size:11px;font-weight:400;">· master status split</span></div>${dist}</div>
-      <div class="charts-grid" style="grid-template-columns:1fr 1fr;align-items:start;">${br('Purchase branch · BOM → MR → PO → GRN','#f5a623',P,'PO')}${br('Material Transfer branch · BOM → MR → DN → GRN','#e2753b',Tr,'DN')}</div>
+      <div class="charts-grid" style="grid-template-columns:1fr 1fr;align-items:start;">${br('Purchase branch · BOM → MR → PO → GRN',P,'PO')}${br('Material Transfer branch · BOM → MR → DN → GRN',Tr,'DN')}</div>
       <div class="card"><div class="card-title"><i class="ti ti-table"></i> Funnel conversion <span style="font-size:11px;font-weight:400;">· lines at each stage and % converted from the previous stage</span></div>
         <div style="display:flex;gap:6px;margin-bottom:10px;">${chips}</div>
         <div class="table-wrap" style="max-height:480px;overflow:auto;"><table class="grn-tbl"><thead><tr><th>${by==='proj'?'Site':BYL[by]}</th><th class="n">BOM lines</th><th class="n">MR created</th><th>MR % of BOM</th><th class="n">PO / DN created</th><th>% of MR</th><th class="n">GRN received</th><th>% of PO / DN</th><th class="n">Completed</th><th>% of BOM</th></tr></thead><tbody>${lst.slice(0,300).map(z=>rw(z)).join('')}${lst.length>1?rw(['Total',S],true):''}</tbody></table></div></div>`;
   }
+  /* pendency list opened from the funnel buttons */
+  const PEND={s1:{t:'BOM → MR pendency',sub:'BOM created, MR pending / partial',id:'BOM ID',dt:'BOM date',qn:'BOM Qty',dq:'MR Qty'},
+              s2:{t:'MR → DN / PO pendency',sub:'MR created, DN / PO pending / partial',id:'MR ID',dt:'MR date',qn:'MR Qty',dq:'DN / PO Qty'},
+              s3:{t:'DN / PO → GRN pendency',sub:'DN / PO created, GRN pending / partial',id:'DN / PO',dt:'DN / PO date',qn:'DN / PO Qty',dq:'GRN Qty'}};
+  window.grnPend=stage=>{
+    const cf=PEND[stage],rows=filtered();
+    const l=mkUnits(stage,rows).filter(u=>u.st!=='done').sort((a,b)=>((b.age!=null?b.age:-1)-(a.age!=null?a.age:-1)));
+    G.pst=stage;G.ulist=l;G.uti=cf.t;
+    const full=stage==='s3',old=l.filter(u=>u.age!=null);
+    const tb=l.slice(0,500).map((u,n)=>{const o=u.lines[0].r,c=SC[u.st];
+      return `<tr class="k" onclick="grnUnit(${n})"><td><b>${esc(u.ref)}</b>${u.kind?` <span class="fs">${u.kind}</span>`:''}</td><td>${esc(u.pid)}</td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;" title="${esc(u.name)}">${esc(u.name||'—')}</td><td>${esc(u.city)}</td>`+
+        (full?`<td>${esc(o.ch||'—')}</td><td>${esc(u.pm||'—')}</td><td>${esc(o.pe||'—')}</td>`:`<td>${esc(u.pm||'—')}</td>`)+
+        `<td>${fd(u.date)}</td><td class="n">${u.n}</td><td class="n">${fmt(u.qty)}</td><td class="n" style="color:${GREEN};">${fmt(u.dq)}</td><td class="n" style="color:${AMBER};font-weight:600;">${fmt(u.pend)}</td><td class="n" style="color:${u.age>60?RED:AMBER};font-weight:700;">${u.age==null?'—':u.age+' d'}</td><td><span class="grn-pill" style="background:${c}22;color:${c};">${u.st==='pend'?'Pending':'Partial'}</span></td></tr>`;}).join('');
+    openM(`${cf.t} <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${cf.sub} · ${l.length} open${old[0]?' · oldest '+old[0].age+' d':''}</span>`,
+      `<div style="overflow:auto;"><table class="grn-tbl"><thead><tr><th>${cf.id}</th><th>Project ID</th><th>Project</th><th>City</th>${full?'<th>Cluster Head</th><th>PM</th><th>PE</th>':'<th>PM</th>'}<th>${cf.dt}</th><th class="n">Total lines</th><th class="n">${cf.qn}</th><th class="n">${cf.dq}</th><th class="n">Pending Qty</th><th class="n">Pending from</th><th>Status</th></tr></thead><tbody>${tb||'<tr><td colspan="15" class="empty" style="text-align:center;padding:16px;">Nothing pending</td></tr>'}</tbody></table></div>`+(l.length>500?'<div style="padding:8px;color:var(--muted);font-size:12px;">First 500 (oldest first) shown.</div>':'')+'<div style="margin-top:8px;font-size:11px;color:var(--muted);">Oldest first · Pending from = days since the '+cf.dt.toLowerCase()+'. Click a row for the material-wise journey.</div>');
+  };
   window.grnFBy=k=>{G.fby=k;grnRender();};
 
   /* ---------- Aging tab: MR aging, DN / PO aging, GRN aging ---------- */
@@ -9677,7 +9705,7 @@ function issShowRaw(pid){
   function renderAging(rows){$('grn-ag').innerHTML=['s1','s2','s3'].map(s=>agSection(s,rows)).join('');}
   window.grnABy=(s,k)=>{G.aby[s]=k;G.ash[s]=10;grnRender();};
   window.grnAMore=s=>{G.ash[s]=(G.ash[s]||10)+10;grnRender();};
-  window.grnUO=(i,n)=>{G.ulist=G.ul[i];G.uti='Oldest pending';G.uli=i;grnUnit(n);};
+  window.grnUO=(i,n)=>{G.pst='';G.ulist=G.ul[i];G.uti='Oldest pending';G.uli=i;grnUnit(n);};
 
   /* ---------- DN / PO wise report ---------- */
   const fd=d=>d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'}):'—';
