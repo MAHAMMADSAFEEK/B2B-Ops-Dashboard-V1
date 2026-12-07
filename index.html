@@ -9876,11 +9876,35 @@ function issShowRaw(pid){
     us.forEach(u=>{u.st=stageStats(u.L);u.mrIds=[...new Set(u.L.filter(r=>r.mr).map(r=>r.mrid).filter(Boolean))];u.poIds=[...new Set(u.L.filter(r=>r.po).map(r=>docKey(r,'PO')).filter(Boolean))];u.dnIds=[...new Set(u.L.filter(r=>r.dn).map(r=>docKey(r,'DN')).filter(Boolean))];u.gIds=[...new Set(u.L.filter(r=>r.g).map(r=>r.gno).filter(Boolean))];});
     const idc=(L,c,x)=>`<td class="n" ${c||''} title="${esc(L.join(', '))}"><b>${L.length}</b>${L.length?`<div class="fs" style="font-weight:400;line-height:1.35;">${L.slice(0,5).map(ml).join('<br>')}${L.length>5?'<br>+'+(L.length-5)+' more':''}</div>`:''}</td>`;
     const stc=(s,n)=>`<td style="white-space:nowrap;">${pill(s)}${n?`<div class="fs">${fmt(n)} open</div>`:''}</td>`;
-    const tb=us.map((u,i)=>`<tr class="k" onclick="grnBomLines(${i})"><td ${B2(BLUE)}><b>${esc(u.bom)}</b></td><td>${fd(u.bd)}</td><td class="n">${u.nL}</td><td class="n">${fmt(u.bq)}</td>${stc(u.st.bomS,0)}
-      ${idc(u.mrIds,B2(PURP))}<td>${fd(u.md)}</td>${cm(u,0,'',u.mrL,'mr','l')}${cm(u,0,'',fmt(u.mrQ),'mr','q')}${stc(u.st.mrS,u.st.mrO)}
-      ${idc(u.poIds,B2(AMBER))}${idc(u.dnIds)}<td>${fd(u.dd)}</td>${cm(u,0,'',u.dpL,'dp','l')}${cm(u,0,'',fmt(u.dpQ),'dp','q')}${stc(u.st.dpS,u.st.dpO)}
-      ${idc(u.gIds,B2(GREEN))}<td>${fd(u.gd)}</td><td class="n">${u.gL}</td><td class="n" style="color:${GREEN};">${fmt(u.gQ)}</td>${stc(u.st.gS,u.st.gO)}
-      <td class="n" ${BN('#8b98b5','color:'+(u.pQ?AMBER:GREEN)+';font-weight:600;')}>${fmt(u.pQ)}</td><td class="n" style="color:${u.done?GREEN:(u.age>60?RED:AMBER)};font-weight:700;">${u.done?'—':(u.age==null?'—':u.age+' d')}</td><td style="white-space:nowrap;">${u.ls}<div class="fs">${u.lsd?fd(u.lsd):''}</div></td><td style="min-width:150px;white-space:normal;border-right:2px solid #8b98b5;">${u.phs.map(z=>phPill(z[0],z[1])).join(' ')}</td></tr>`).join('');
+    if(!document.getElementById('grn-tree-css')){const st=document.createElement('style');st.id='grn-tree-css';st.textContent='#grn-jw tr.grn-bt>td{border-top:3px solid #6b7da6 !important;}#grn-jw tr.grn-ch>td{border-bottom:1px dashed rgba(139,152,181,.25);}#grn-jw td.grn-par{background:rgba(139,152,181,.06);vertical-align:middle;}#grn-jw td.grn-mid{vertical-align:middle;}';document.head.appendChild(st);}
+    const sMin=a=>minD(a),sd=(L,fn)=>L.reduce((t,x)=>t+fn(x),0);
+    const stp=s=>s==='—'?'—':pill(s);
+    const tb=us.map((u,i)=>{
+      const mrs={};u.L.forEach(r=>{const k=r.mr?(r.mrid||'MR'):'';(mrs[k]=mrs[k]||[]).push(r);});
+      const mkeys=Object.keys(mrs).sort((a,b)=>(sMin(mrs[a].map(r=>r.md))||9e15)-(sMin(mrs[b].map(r=>r.md))||9e15));
+      const tree=mkeys.map(k=>{const L=mrs[k],ds={};L.forEach(r=>{const dk=r.dn?'DN|'+docKey(r,'DN'):r.po?'PO|'+docKey(r,'PO'):'';(ds[dk]=ds[dk]||[]).push(r);});
+        const dks=Object.keys(ds).sort((a,b)=>(sMin(ds[a].map(dOf))||9e15)-(sMin(ds[b].map(dOf))||9e15));
+        const dn=dks.map(dk=>{const DL=ds[dk],gs={};DL.forEach(r=>{const gk=r.g?(r.gno||'GRN'):'';(gs[gk]=gs[gk]||[]).push(r);});return {dk,L:DL,g:Object.keys(gs).map(gk=>({gk,L:gs[gk]}))};});
+        return {k,L,d:dn,span:dn.reduce((t,d)=>t+d.g.length,0)};});
+      const total=tree.reduce((t,m)=>t+m.span,0);
+      const tags=(mrGap(u)?`<div><span class="grn-gap" title="${esc(gapMR(u))}">▼ MR short</span></div>`:'')+(dpGap(u)?`<div><span class="grn-gap" title="${esc(gapDP(u))}">▼ DN+PO short</span></div>`:'');
+      const bomC=`<td rowspan="${total}" class="grn-par" ${B2(BLUE)}><b>${esc(u.bom)}</b></td><td rowspan="${total}" class="grn-par">${fd(u.bd)}</td><td rowspan="${total}" class="grn-par n">${u.nL}</td><td rowspan="${total}" class="grn-par n">${fmt(u.bq)}</td><td rowspan="${total}" class="grn-par" style="white-space:nowrap;">${pill(u.st.bomS)}${tags}</td>`;
+      const pendC=`<td rowspan="${total}" class="grn-par n" ${BN('#8b98b5','color:'+(u.pQ?AMBER:GREEN)+';font-weight:600;')}>${fmt(u.pQ)}</td><td rowspan="${total}" class="grn-par n" style="color:${u.done?GREEN:(u.age>60?RED:AMBER)};font-weight:700;">${u.done?'—':(u.age==null?'—':u.age+' d')}</td><td rowspan="${total}" class="grn-par" style="white-space:nowrap;">${u.ls}<div class="fs">${u.lsd?fd(u.lsd):''}</div></td><td rowspan="${total}" class="grn-par" style="min-width:150px;white-space:normal;border-right:2px solid #8b98b5;">${u.phs.map(z=>phPill(z[0],z[1])).join(' ')}</td>`;
+      let h='',first=true;
+      tree.forEach(m=>{let mfirst=true;
+        const mrSt=!m.k?'Pending':m.L.every(r=>r.mq>=r.bq)?'Completed':'Partial';
+        m.d.forEach(d=>{let dfirst=true;
+          const kind=d.dk.slice(0,2),did=d.dk.slice(3);
+          const dSt=!d.dk?'Pending':d.L.every(r=>dcOf(r)>=r.mq)?'Completed':'Partial';
+          d.g.forEach(g=>{
+            const gSt=!g.gk?(d.dk?'Pending':'—'):g.L.every(r=>r.gq>=dcOf(r))?'Completed':'Partial';
+            h+=`<tr class="k grn-ch${first?' grn-bt':''}" onclick="grnBomLines(${i})">`+(first?bomC:'');
+            if(mfirst)h+=`<td rowspan="${m.span}" class="grn-mid n" ${B2(PURP)}>${m.k?'<b>'+ml(m.k)+'</b>':'<span class="fs">no MR yet</span>'}</td><td rowspan="${m.span}" class="grn-mid">${fd(sMin(m.L.map(r=>r.md)))}</td><td rowspan="${m.span}" class="grn-mid n">${m.k?m.L.length:0}</td><td rowspan="${m.span}" class="grn-mid n">${fmt(m.k?sd(m.L,r=>r.mq):0)}</td><td rowspan="${m.span}" class="grn-mid" style="white-space:nowrap;">${pill(mrSt)}</td>`;
+            if(dfirst)h+=`<td rowspan="${d.g.length}" class="grn-mid n" ${B2(AMBER)}>${kind==='PO'?'<b>'+ml(did)+'</b>':'—'}</td><td rowspan="${d.g.length}" class="grn-mid n">${kind==='DN'?'<b>'+ml(did)+'</b>':'—'}</td><td rowspan="${d.g.length}" class="grn-mid">${fd(sMin(d.L.map(dOf)))}</td><td rowspan="${d.g.length}" class="grn-mid n">${d.dk?d.L.length:0}</td><td rowspan="${d.g.length}" class="grn-mid n">${fmt(d.dk?sd(d.L,r=>dcOf(r)):0)}</td><td rowspan="${d.g.length}" class="grn-mid" style="white-space:nowrap;">${d.dk?pill(dSt):'<span class="fs">not created</span>'}</td>`;
+            h+=`<td class="n" ${B2(GREEN)}>${g.gk?'<b>'+ml(g.gk)+'</b>':'—'}</td><td>${fd(sMin(g.L.map(r=>r.gd)))}</td><td class="n">${g.gk?g.L.length:0}</td><td class="n" style="color:${GREEN};">${fmt(g.gk?sd(g.L,r=>r.gq):0)}</td><td style="white-space:nowrap;">${stp(gSt)}</td>`;
+            if(first)h+=pendC;
+            h+='</tr>';first=false;mfirst=false;dfirst=false;});});});
+      return h;}).join('');
     const tt=`<tr style="font-weight:700;background:var(--surface2);"><td ${B2(BLUE)}>Total · ${us.length} BOM</td><td></td><td class="n">${fmt(rows.length)}</td><td class="n">${fmt(a.bq)}</td><td></td>
       <td class="n" ${B2(PURP)}>${fmt(stg[1][1])}</td><td></td><td class="n">${fmt(nm.length)}</td><td class="n">${fmt(stg[1][3])}</td><td></td>
       <td class="n" ${B2(AMBER)}>${fmt(U(nd,r=>docKey(r,'PO')))}</td><td class="n">${fmt(U(nd,r=>docKey(r,'DN')))}</td><td></td><td class="n">${fmt(nd.length)}</td><td class="n">${fmt(stg[2][3])}</td><td></td>
@@ -9890,9 +9914,9 @@ function issShowRaw(pid){
     const grp=`<tr>${gh('BOM',5,BLUE)}${gh('MR',5,PURP)}${gh('DN / PO',6,AMBER)}${gh('GRN',5,GREEN)}${gh('Pending &amp; status',4,'#8b98b5')}</tr>`;
     const hb=c=>`style="border-left:2px solid ${c};"`;
     const head=`<tr><th ${hb(BLUE)}>BOM ID</th><th>BOM date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
-      <th class="n" ${hb(PURP)}>MR IDs</th><th>MR date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
-      <th class="n" ${hb(AMBER)}>PO IDs</th><th class="n">DN IDs</th><th>Date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
-      <th class="n" ${hb(GREEN)}>GRN IDs</th><th>GRN date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
+      <th class="n" ${hb(PURP)}>MR ID</th><th>MR date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
+      <th class="n" ${hb(AMBER)}>PO ID</th><th class="n">DN ID</th><th>Date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
+      <th class="n" ${hb(GREEN)}>GRN ID</th><th>GRN date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb('#8b98b5')}>Pending Qty</th><th class="n">Pending from</th><th>Latest status</th><th style="border-right:2px solid #8b98b5;">Remarks (line status)</th></tr>`;
     openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · BOM → MR → DN / PO → GRN journey</span>`,
       top+sum+`<div id="grn-jw" style="overflow:auto;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
@@ -9942,7 +9966,7 @@ function issShowRaw(pid){
   window.grnMore=()=>{G.show+=100;grnRender();};
   window.grnSearch=val=>{G.q=val;G.show=100;grnRender();const el=$('grn-q');if(el){el.focus();el.setSelectionRange(val.length,val.length);}};
 })();
-
+ 
  
 loadAll();
 
