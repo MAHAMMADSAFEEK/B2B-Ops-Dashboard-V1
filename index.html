@@ -9098,7 +9098,8 @@ function issShowRaw(pid){
 })();
 
 
-/* ════════════════════════════════════════════════════════════════
+
+ /* ════════════════════════════════════════════════════════════════
    GRN TAB  (Dashboard + Project-wise)  — ONE paste, nothing else to edit
    Paste directly ABOVE the line  loadAll();  at the bottom of the <script>
    (below the navy_theme.js block, if you use it).
@@ -9924,6 +9925,7 @@ function issShowRaw(pid){
     G.backPid=pid;
     const rows=G.rows.filter(r=>r.vis&&r.pid===pid);if(!rows.length)return;
     const f=rows[0];
+    const a=agg(rows);const U=(L,fn)=>new Set(L.map(fn).filter(Boolean)).size,sm=(L,fn)=>L.reduce((t,x)=>t+fn(x),0);
     const J=jTable(rows,false,1e9);G.pj=J.us;
     const kv=(x,y)=>`<span><span style="color:var(--muted);">${x}</span> <b>${y}</b></span>`;
     const nm=rows.filter(r=>r.mr),nd=rows.filter(r=>r.po||r.dn),ng=rows.filter(r=>r.g);
@@ -9992,7 +9994,6 @@ function issShowRaw(pid){
   window.grnMore=()=>{G.show+=100;grnRender();};
   window.grnSearch=val=>{G.q=val;G.show=100;grnRender();const el=$('grn-q');if(el){el.focus();el.setSelectionRange(val.length,val.length);}};
 })();
-
  
  
  
