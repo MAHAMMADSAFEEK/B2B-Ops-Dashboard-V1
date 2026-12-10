@@ -9165,7 +9165,7 @@ function issShowRaw(pid){
   #tab-grn .metric .msub{font-size:10px !important;margin-top:1px !important;}
   #grn-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;}
   #grn-modal.open{display:flex;}
-  #grn-modal .gm{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:1500px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  #grn-modal .gm{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:1840px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
   #grn-modal .gm-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);}
   #grn-modal .gm-b{padding:14px 18px;max-height:70vh;overflow:auto;}
   `;
@@ -9876,7 +9876,7 @@ function issShowRaw(pid){
     us.forEach(u=>{u.st=stageStats(u.L);u.mrIds=[...new Set(u.L.filter(r=>r.mr).map(r=>r.mrid).filter(Boolean))];u.poIds=[...new Set(u.L.filter(r=>r.po).map(r=>docKey(r,'PO')).filter(Boolean))];u.dnIds=[...new Set(u.L.filter(r=>r.dn).map(r=>docKey(r,'DN')).filter(Boolean))];u.gIds=[...new Set(u.L.filter(r=>r.g).map(r=>r.gno).filter(Boolean))];});
     const idc=(L,c,x)=>`<td class="n" ${c||''} title="${esc(L.join(', '))}"><b>${L.length}</b>${L.length?`<div class="fs" style="font-weight:400;line-height:1.35;">${L.slice(0,5).map(ml).join('<br>')}${L.length>5?'<br>+'+(L.length-5)+' more':''}</div>`:''}</td>`;
     const stc=(s,n)=>`<td style="white-space:nowrap;">${pill(s)}${n?`<div class="fs">${fmt(n)} open</div>`:''}</td>`;
-    if(!document.getElementById('grn-tree-css')){const st=document.createElement('style');st.id='grn-tree-css';st.textContent='#grn-jw tr.grn-bt>td{border-top:3px solid #6b7da6 !important;}#grn-jw tr.grn-ch>td{border-bottom:1px dashed rgba(139,152,181,.25);}#grn-jw td.grn-par{background:rgba(139,152,181,.06);vertical-align:middle;}#grn-jw td.grn-mid{vertical-align:middle;}';document.head.appendChild(st);}
+    if(!document.getElementById('grn-tree-css')){const st=document.createElement('style');st.id='grn-tree-css';st.textContent='#grn-jw tr.grn-bt>td{border-top:3px solid #6b7da6 !important;}#grn-jw tr.grn-ch>td{border-bottom:1px dashed rgba(139,152,181,.25);}#grn-jw td.grn-par{background:rgba(139,152,181,.06);vertical-align:middle;}#grn-jw td.grn-mid{vertical-align:middle;}#grn-jw table{font-size:13px;min-width:max-content;}#grn-jw thead th{position:sticky;top:0;z-index:3;background:var(--surface);white-space:nowrap;}#grn-jw thead tr:first-child th{z-index:4;}#grn-jw td.grn-id1{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:2px 0 0 rgba(107,125,166,.5);}#grn-jw thead th.grn-id1{left:0;z-index:5;}';document.head.appendChild(st);}
     const sMin=a=>minD(a),sd=(L,fn)=>L.reduce((t,x)=>t+fn(x),0);
     const stp=s=>s==='—'?'—':pill(s);
     const tb=us.map((u,i)=>{
@@ -9888,7 +9888,7 @@ function issShowRaw(pid){
         return {k,L,d:dn,span:dn.reduce((t,d)=>t+d.g.length,0)};});
       const total=tree.reduce((t,m)=>t+m.span,0);
       const tags=(mrGap(u)?`<div><span class="grn-gap" title="${esc(gapMR(u))}">▼ MR short</span></div>`:'')+(dpGap(u)?`<div><span class="grn-gap" title="${esc(gapDP(u))}">▼ DN+PO short</span></div>`:'');
-      const bomC=`<td rowspan="${total}" class="grn-par" ${B2(BLUE)}><b>${esc(u.bom)}</b></td><td rowspan="${total}" class="grn-par">${fd(u.bd)}</td><td rowspan="${total}" class="grn-par n">${u.nL}</td><td rowspan="${total}" class="grn-par n">${fmt(u.bq)}</td><td rowspan="${total}" class="grn-par" style="white-space:nowrap;">${pill(u.st.bomS)}${tags}</td>`;
+      const bomC=`<td rowspan="${total}" class="grn-par grn-id1" ${B2(BLUE)}><b>${esc(u.bom)}</b></td><td rowspan="${total}" class="grn-par">${fd(u.bd)}</td><td rowspan="${total}" class="grn-par n">${u.nL}</td><td rowspan="${total}" class="grn-par n">${fmt(u.bq)}</td><td rowspan="${total}" class="grn-par" style="white-space:nowrap;">${pill(u.st.bomS)}${tags}</td>`;
       const pendC=`<td rowspan="${total}" class="grn-par n" ${BN('#8b98b5','color:'+(u.pQ?AMBER:GREEN)+';font-weight:600;')}>${fmt(u.pQ)}</td><td rowspan="${total}" class="grn-par n" style="color:${u.done?GREEN:(u.age>60?RED:AMBER)};font-weight:700;">${u.done?'—':(u.age==null?'—':u.age+' d')}</td><td rowspan="${total}" class="grn-par" style="white-space:nowrap;">${u.ls}<div class="fs">${u.lsd?fd(u.lsd):''}</div></td><td rowspan="${total}" class="grn-par" style="min-width:150px;white-space:normal;border-right:2px solid #8b98b5;">${u.phs.map(z=>phPill(z[0],z[1])).join(' ')}</td>`;
       let h='',first=true;
       tree.forEach(m=>{let mfirst=true;
@@ -9913,15 +9913,15 @@ function issShowRaw(pid){
     const gh=(t,n,c)=>`<th colspan="${n}" style="text-align:center;border:2px solid ${c};border-bottom:0;border-radius:8px 8px 0 0;color:${c};background:${c}18;">${t}</th>`;
     const grp=`<tr>${gh('BOM',5,BLUE)}${gh('MR',5,PURP)}${gh('DN / PO',6,AMBER)}${gh('GRN',5,GREEN)}${gh('Pending &amp; status',4,'#8b98b5')}</tr>`;
     const hb=c=>`style="border-left:2px solid ${c};"`;
-    const head=`<tr><th ${hb(BLUE)}>BOM ID</th><th>BOM date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
+    const head=`<tr><th class="grn-id1" ${hb(BLUE)}>BOM ID</th><th>BOM date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb(PURP)}>MR ID</th><th>MR date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb(AMBER)}>PO ID</th><th class="n">DN ID</th><th>Date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb(GREEN)}>GRN ID</th><th>GRN date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb('#8b98b5')}>Pending Qty</th><th class="n">Pending from</th><th>Latest status</th><th style="border-right:2px solid #8b98b5;">Remarks (line status)</th></tr>`;
     openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · BOM → MR → DN / PO → GRN journey</span>`,
-      top+sum+`<div id="grn-jw" style="overflow:auto;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
+      top+sum+`<div id="grn-jw" style="overflow:auto;max-height:58vh;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">Pending from = days since the latest step reached by the oldest open line. Click a BOM to see its materials line by line. <span class="grn-gap">▼ short</span> (blinking tag) = discrepancy, only once the stage is created: MR is less than the BOM, or DN + PO is less than the MR (lines or qty). Nothing blinks while the MR or DN / PO is not created yet. Hover the cell for the exact gap.</div>`);
-    {const w=document.getElementById('grn-jw'),t=w&&w.firstElementChild;if(w&&t){w.style.zoom=1;const z=Math.min(1,Math.max(.5,(w.clientWidth-4)/t.offsetWidth));w.style.zoom=z;}}
+    {const w=document.getElementById('grn-jw');if(w){const r1=w.querySelector('thead tr:first-child');const h1=r1?r1.offsetHeight:0;w.querySelectorAll('thead tr:nth-child(2) th').forEach(t=>{t.style.top=h1+'px';});}}
   };
   window.grnBomLines=i=>{
     const u=G.pj[i];if(!u)return;
