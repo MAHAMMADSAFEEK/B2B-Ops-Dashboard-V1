@@ -9098,7 +9098,8 @@ function issShowRaw(pid){
 })();
 
 
-/* ════════════════════════════════════════════════════════════════
+
+ /* ════════════════════════════════════════════════════════════════
    GRN TAB  (Dashboard + Project-wise)  — ONE paste, nothing else to edit
    Paste directly ABOVE the line  loadAll();  at the bottom of the <script>
    (below the navy_theme.js block, if you use it).
@@ -9422,7 +9423,7 @@ function issShowRaw(pid){
   }
 
   /* ---------- modals ---------- */
-  function openM(t,b){$('grn-m-t').innerHTML=t;$('grn-m-b').innerHTML=b;$('grn-modal').classList.add('open');}
+  function openM(t,b){$('grn-m-t').innerHTML=t;$('grn-m-b').innerHTML=b;$('grn-m-b').style.maxHeight='';$('grn-modal').classList.add('open');}
   window.grnClose=()=>$('grn-modal').classList.remove('open');
   window.grnPop=(title,i)=>{
     const ps=projAgg(G.reg[i]).sort((x,y)=>y.pending-x.pending);
@@ -9876,7 +9877,7 @@ function issShowRaw(pid){
     us.forEach(u=>{u.st=stageStats(u.L);u.mrIds=[...new Set(u.L.filter(r=>r.mr).map(r=>r.mrid).filter(Boolean))];u.poIds=[...new Set(u.L.filter(r=>r.po).map(r=>docKey(r,'PO')).filter(Boolean))];u.dnIds=[...new Set(u.L.filter(r=>r.dn).map(r=>docKey(r,'DN')).filter(Boolean))];u.gIds=[...new Set(u.L.filter(r=>r.g).map(r=>r.gno).filter(Boolean))];});
     const idc=(L,c,x)=>`<td class="n" ${c||''} title="${esc(L.join(', '))}"><b>${L.length}</b>${L.length?`<div class="fs" style="font-weight:400;line-height:1.35;">${L.slice(0,5).map(ml).join('<br>')}${L.length>5?'<br>+'+(L.length-5)+' more':''}</div>`:''}</td>`;
     const stc=(s,n)=>`<td style="white-space:nowrap;">${pill(s)}${n?`<div class="fs">${fmt(n)} open</div>`:''}</td>`;
-    if(!document.getElementById('grn-tree-css')){const st=document.createElement('style');st.id='grn-tree-css';st.textContent='#grn-jw tr.grn-bt>td{border-top:3px solid #6b7da6 !important;}#grn-jw tr.grn-ch>td{border-bottom:1px dashed rgba(139,152,181,.25);}#grn-jw td.grn-par{background:rgba(139,152,181,.06);vertical-align:middle;}#grn-jw td.grn-mid{vertical-align:middle;}#grn-jw table{font-size:13px;min-width:max-content;}#grn-jw thead th{position:sticky;top:0;z-index:3;background:var(--surface);white-space:nowrap;}#grn-jw thead tr:first-child th{z-index:4;}#grn-jw td.grn-id1{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:2px 0 0 rgba(107,125,166,.5);}#grn-jw thead th.grn-id1{left:0;z-index:5;}';document.head.appendChild(st);}
+    if(!document.getElementById('grn-tree-css')){const st=document.createElement('style');st.id='grn-tree-css';st.textContent='#grn-jw tr.grn-bt>td{border-top:3px solid #6b7da6 !important;}#grn-jw tr.grn-ch>td{border-bottom:1px dashed rgba(139,152,181,.25);}#grn-jw td.grn-par{background:rgba(139,152,181,.06);vertical-align:middle;}#grn-jw td.grn-mid{vertical-align:middle;}#grn-jw table{font-size:11.5px;min-width:max-content;}#grn-jw td,#grn-jw th{padding:4px 8px !important;line-height:1.25;}#grn-jw thead th{font-size:10px;}#grn-jw .grn-pill{font-size:10px;padding:1px 7px;}#grn-jw .fs{font-size:9.5px;}#grn-jw thead th{position:sticky;top:0;z-index:3;background:var(--surface);white-space:nowrap;}#grn-jw thead tr:first-child th{z-index:4;}#grn-jw td.grn-id1{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:2px 0 0 rgba(107,125,166,.5);}#grn-jw thead th.grn-id1{left:0;z-index:5;}';document.head.appendChild(st);}
     const sMin=a=>minD(a),sd=(L,fn)=>L.reduce((t,x)=>t+fn(x),0);
     const stp=s=>s==='—'?'—':pill(s);
     const tb=us.map((u,i)=>{
@@ -9919,9 +9920,9 @@ function issShowRaw(pid){
       <th class="n" ${hb(GREEN)}>GRN ID</th><th>GRN date</th><th class="n">Lines</th><th class="n">Qty</th><th>Status</th>
       <th class="n" ${hb('#8b98b5')}>Pending Qty</th><th class="n">Pending from</th><th>Latest status</th><th style="border-right:2px solid #8b98b5;">Remarks (line status)</th></tr>`;
     openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · BOM → MR → DN / PO → GRN journey</span>`,
-      top+sum+`<div id="grn-jw" style="overflow:auto;max-height:58vh;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
+      top+sum+`<div id="grn-jw" style="overflow:auto;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">Pending from = days since the latest step reached by the oldest open line. Click a BOM to see its materials line by line. <span class="grn-gap">▼ short</span> (blinking tag) = discrepancy, only once the stage is created: MR is less than the BOM, or DN + PO is less than the MR (lines or qty). Nothing blinks while the MR or DN / PO is not created yet. Hover the cell for the exact gap.</div>`);
-    {const w=document.getElementById('grn-jw');if(w){const r1=w.querySelector('thead tr:first-child');const h1=r1?r1.offsetHeight:0;w.querySelectorAll('thead tr:nth-child(2) th').forEach(t=>{t.style.top=h1+'px';});}}
+    {const w=document.getElementById('grn-jw');if(w){$('grn-m-b').style.maxHeight='none';const r1=w.querySelector('thead tr:first-child');const h1=r1?r1.offsetHeight:0;w.querySelectorAll('thead tr:nth-child(2) th').forEach(t=>{t.style.top=h1+'px';});w.style.maxHeight=Math.max(320,window.innerHeight-w.getBoundingClientRect().top-70)+'px';}}
   };
   window.grnBomLines=i=>{
     const u=G.pj[i];if(!u)return;
@@ -9966,6 +9967,7 @@ function issShowRaw(pid){
   window.grnMore=()=>{G.show+=100;grnRender();};
   window.grnSearch=val=>{G.q=val;G.show=100;grnRender();const el=$('grn-q');if(el){el.focus();el.setSelectionRange(val.length,val.length);}};
 })();
+
  
  
 loadAll();
