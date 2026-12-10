@@ -9099,7 +9099,7 @@ function issShowRaw(pid){
 
 
 
- /* ════════════════════════════════════════════════════════════════
+/* ════════════════════════════════════════════════════════════════
    GRN TAB  (Dashboard + Project-wise)  — ONE paste, nothing else to edit
    Paste directly ABOVE the line  loadAll();  at the bottom of the <script>
    (below the navy_theme.js block, if you use it).
@@ -9922,7 +9922,7 @@ function issShowRaw(pid){
     openM(esc(f.name||pid)+` <span style="color:var(--muted);font-weight:400;font-size:12px;">· ${esc(pid)} · BOM → MR → DN / PO → GRN journey</span>`,
       top+sum+`<div id="grn-jw" style="overflow:auto;"><table class="grn-tbl"><thead>${grp}${head}</thead><tbody>${tb}${tt}</tbody></table></div>
       <div style="margin-top:8px;font-size:11px;color:var(--muted);">Pending from = days since the latest step reached by the oldest open line. Click a BOM to see its materials line by line. <span class="grn-gap">▼ short</span> (blinking tag) = discrepancy, only once the stage is created: MR is less than the BOM, or DN + PO is less than the MR (lines or qty). Nothing blinks while the MR or DN / PO is not created yet. Hover the cell for the exact gap.</div>`);
-    {const w=document.getElementById('grn-jw');if(w){$('grn-m-b').style.maxHeight='none';const r1=w.querySelector('thead tr:first-child');const h1=r1?r1.offsetHeight:0;w.querySelectorAll('thead tr:nth-child(2) th').forEach(t=>{t.style.top=h1+'px';});w.style.maxHeight=Math.max(320,window.innerHeight-w.getBoundingClientRect().top-70)+'px';}}
+    {const w=document.getElementById('grn-jw');if(w){$('grn-m-b').style.maxHeight='none';const r1=w.querySelector('thead tr:first-child');const h1=r1?r1.offsetHeight:0;w.querySelectorAll('thead tr:nth-child(2) th').forEach(t=>{t.style.top=h1+'px';});w.style.height=Math.max(320,window.innerHeight-w.getBoundingClientRect().top-92)+'px';}}
   };
   window.grnBomLines=i=>{
     const u=G.pj[i];if(!u)return;
@@ -9967,7 +9967,7 @@ function issShowRaw(pid){
   window.grnMore=()=>{G.show+=100;grnRender();};
   window.grnSearch=val=>{G.q=val;G.show=100;grnRender();const el=$('grn-q');if(el){el.focus();el.setSelectionRange(val.length,val.length);}};
 })();
-
+ 
  
  
 loadAll();
