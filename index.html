@@ -3210,19 +3210,23 @@ if(_povMS.pname.size&&!_povMS.pname.has(lv(x,LEAD_COL.PNAME)))return false;
     else if(_b==='handover')handoverPending++;
     else if(_b==='ongoing')inProcess++;
   });
+  if(!document.getElementById('pov-pc-css')){const st=document.createElement('style');st.id='pov-pc-css';st.textContent='#pov-metrics .pcard{background:var(--card,#0f1a38);border:1px solid var(--border2,#1d2b52);border-top:3px solid var(--mc);border-radius:12px;padding:9px 10px 9px;min-width:0;cursor:pointer;transition:transform .12s,box-shadow .12s;}#pov-metrics .pcard:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.35);}#pov-metrics .pcard .pl{font-size:10.5px;font-weight:600;line-height:1.2;min-height:25px;display:flex;align-items:flex-start;gap:5px;color:var(--text,#dfe6f7);}#pov-metrics .pcard .pl i{width:7px;height:7px;border-radius:50%;background:var(--mc);flex:none;margin-top:3px;}#pov-metrics .pcard .pv{font-size:24px;font-weight:800;line-height:1.1;margin:3px 0 1px;}#pov-metrics .pcard .ps{font-size:10px;color:var(--muted);line-height:1.25;min-height:25px;}#pov-metrics .pcard .pb{height:3px;border-radius:2px;background:rgba(139,152,181,.18);margin-top:5px;overflow:hidden;}#pov-metrics .pcard .pb b{display:block;height:100%;background:var(--mc);}';document.head.appendChild(st);}
+  {const pm=document.getElementById('pov-metrics');pm.style.gridTemplateColumns='repeat(11,minmax(104px,1fr))';pm.style.gap='8px';pm.style.overflowX='auto';}
+  const _p=n=>totalProjects?Math.round(n/totalProjects*100):0;
+  const pc=(color,label,val,sub,pctv,click)=>`<div class="pcard" style="--mc:${color};" ${click?`onclick="${click}"`:''}><div class="pl"><i></i>${label}</div><div class="pv">${val}</div><div class="ps">${sub}</div><div class="pb"><b style="width:${Math.max(0,Math.min(100,pctv))}%"></b></div></div>`;
+  let _dl=0;rows.forEach(x=>{const d=povComputeDelay(x);if(d&&d.delayBy>0&&!d.isDone)_dl++;});
   document.getElementById('pov-metrics').innerHTML=
-    metric('ti-building-skyscraper','Total Projects',totalProjects,'From Lead Tracker','#4f8ef7')+
-    metric('ti-ruler-2','Total Project Size',Math.round(totalSize).toLocaleString(),'Sum of capacity','#9b6dff')+
-    metricWithBar('ti-user-off','Not Assigned',notAssigned,`${totalProjects?Math.round(notAssigned/totalProjects*100):0}% of projects`,'#e74c3c',totalProjects?notAssigned/totalProjects*100:0,'#e74c3c')+
-    `<div class="metric" style="--mc:#8b92b0;cursor:pointer;" onclick="povShowVnfList()"><div class="micon"><i class="ti ti-file-off"></i></div><div class="mlbl">Vendor Not Finalized</div><div class="mval">${vnfCnt}</div><div class="msub">${totalProjects?Math.round(vnfCnt/totalProjects*100):0}% · PE assigned, no vendor date · click for list</div></div>`+
-    metricWithBar('ti-check','Installation Completed',`${totalProjects?Math.round(installCompleted/totalProjects*100):0}% · Pre-Commissioning done`,'#34c98a',totalProjects?installCompleted/totalProjects*100:0,'#34c98a')+
-    metricWithBar('ti-circle-check','Project Completed',completed,`${totalProjects?Math.round(completed/totalProjects*100):0}% · all workplan done`,'#0d9488',totalProjects?completed/totalProjects*100:0,'#0d9488')+
-
-    metricWithBar('ti-loader','On Going',inProcess,`${totalProjects?Math.round(inProcess/totalProjects*100):0}% · assigned, install pending`,'#f5a623',totalProjects?inProcess/totalProjects*100:0,'#f5a623')+
-    metricWithBar('ti-transfer','Handover Pending',handoverPending,`${totalProjects?Math.round(handoverPending/totalProjects*100):0}% · install done, O&M pending`,'#3bc0d8',totalProjects?handoverPending/totalProjects*100:0,'#3bc0d8')+
-    `<div class="metric" style="--mc:#9b6dff;cursor:pointer;" onclick="povShowHoldList('hold')"><div class="micon"><i class="ti ti-player-pause"></i></div><div class="mlbl">ON HOLD</div><div class="mval">${holdCnt}</div><div class="msub">${totalProjects?Math.round(holdCnt/totalProjects*100):0}% of projects · click for list</div></div>`+
-    `<div class="metric" style="--mc:#e0518a;cursor:pointer;" onclick="povShowHoldList('cancel')"><div class="micon"><i class="ti ti-ban"></i></div><div class="mlbl">CANCELLED</div><div class="mval">${cancelCnt}</div><div class="msub">${totalProjects?Math.round(cancelCnt/totalProjects*100):0}% of projects · click for list</div></div>`+
-    (()=>{let dl=0;rows.forEach(x=>{const d=povComputeDelay(x);if(d&&d.delayBy>0&&!d.isDone)dl++;});return `<div class="metric" style="--mc:#e74c3c;cursor:pointer;" onclick="povShowDelayedLeads()"><div class="micon"><i class="ti ti-alert-triangle"></i></div><div class="mlbl">DELAYED PROJECTS</div><div class="mval">${dl}</div><div class="msub">vs PO timeline · click for breakdown</div></div>`;})();
+    pc('#4f8ef7','Total Projects',totalProjects,'From Lead Tracker',100)+
+    pc('#9b6dff','Total Project Size',Math.round(totalSize).toLocaleString(),'Sum of capacity',100)+
+    pc('#e74c3c','Not Assigned',notAssigned,_p(notAssigned)+'% of projects',_p(notAssigned))+
+    pc('#8b92b0','Vendor Not Finalized',vnfCnt,_p(vnfCnt)+'% · PE assigned, no vendor date',_p(vnfCnt))+
+    pc('#f5a623','On Going',inProcess,_p(inProcess)+'% · install pending',_p(inProcess))+
+    pc('#3bc0d8','Handover Pending',handoverPending,_p(handoverPending)+'% · install done, O&amp;M pending',_p(handoverPending))+
+    pc('#0d9488','Project Completed',completed,_p(completed)+'% · all workplan done',_p(completed))+
+    pc('#34c98a','Installation Completed',installCompleted,_p(installCompleted)+'% · pre-commissioning done',_p(installCompleted))+
+    pc('#9b6dff','On Hold',holdCnt,_p(holdCnt)+'% · click for list',_p(holdCnt),"povShowHoldList('hold')")+
+    pc('#e0518a','Cancelled',cancelCnt,_p(cancelCnt)+'% · click for list',_p(cancelCnt),"povShowHoldList('cancel')")+
+    pc('#e74c3c','Delayed Projects',_dl,'vs PO timeline · click for list',_p(_dl),"povShowDelayedLeads()");
   
   document.getElementById('pov-city-table').innerHTML=povCityTable(cityCount,citySize);
   const pieEl=document.getElementById('pov-sizecat-chart'); if(pieEl)pieEl.innerHTML=povRenderSizePie(sizeCatCount);
@@ -6361,10 +6365,10 @@ function hrcShowList(rid,key){
   const _origBuildPOV=buildPOV;
   buildPOV=function(){_origBuildPOV.apply(this,arguments);povWireDrill();};
 
-  const METRIC_KEYS=['total','size','notassigned','vnf','installcompleted','completed','inprocess','handover'];
+  const METRIC_KEYS=['total','size','notassigned','vnf','inprocess','handover','completed','installcompleted'];
 
   function povWireDrill(){
-    document.querySelectorAll('#pov-metrics .metric').forEach((c,i)=>{
+    document.querySelectorAll('#pov-metrics .pcard').forEach((c,i)=>{
       if(i>=METRIC_KEYS.length)return;
       c.style.cursor='pointer';
       c.title='Click for breakdown';
