@@ -3185,7 +3185,7 @@ if(_povMS.pname.size&&!_povMS.pname.has(lv(x,LEAD_COL.PNAME)))return false;
   const tag=document.getElementById('pov-filter-tag');
   if(tag){tag.style.display=activeFilters?'inline':'none';if(activeFilters)tag.textContent=`${activeFilters} filter${activeFilters>1?'s':''} active`;}
   const totalProjects=rows.length;
-  let totalSize=0,assigned=0,notAssigned=0,completed=0,inProcess=0,pending=0,pendingAssigned=0,pendingNotAssigned=0,installCompleted=0,handoverPending=0,holdCnt=0,cancelCnt=0;
+  let totalSize=0,assigned=0,notAssigned=0,completed=0,inProcess=0,pending=0,pendingAssigned=0,pendingNotAssigned=0,installCompleted=0,handoverPending=0,holdCnt=0,cancelCnt=0,vnfCnt=0;
   const cityCount={},citySize={},sizeCatCount={};
   rows.forEach(x=>{
     const projId=lv(x,LEAD_COL.PID);
@@ -3202,18 +3202,20 @@ if(_povMS.pname.size&&!_povMS.pname.has(lv(x,LEAD_COL.PNAME)))return false;
     const cat=sizeCategoryOf(x);
     sizeCatCount[cat]=(sizeCatCount[cat]||0)+1;
     const m=computeProjectMetrics(projId);
-    if(m.status==='done')completed++;
     if(m.installStatus==='done')installCompleted++;
-    if(!_isHC){
-      if(peAssigned&&m.installStatus!=='done'&&m.status!=='done')inProcess++;
-      if(m.installStatus==='done'&&m.status!=='done')handoverPending++;
-    }
+    /* one status per project (same rule as Hierarchy Report): Cancelled > On Hold > Not Assigned > Vendor Not Finalized > Completed > Handover Pending > On Going */
+    const _b=hrcBucket(x);
+    if(_b==='vnf')vnfCnt++;
+    else if(_b==='done')completed++;
+    else if(_b==='handover')handoverPending++;
+    else if(_b==='ongoing')inProcess++;
   });
   document.getElementById('pov-metrics').innerHTML=
     metric('ti-building-skyscraper','Total Projects',totalProjects,'From Lead Tracker','#4f8ef7')+
     metric('ti-ruler-2','Total Project Size',Math.round(totalSize).toLocaleString(),'Sum of capacity','#9b6dff')+
     metricWithBar('ti-user-off','Not Assigned',notAssigned,`${totalProjects?Math.round(notAssigned/totalProjects*100):0}% of projects`,'#e74c3c',totalProjects?notAssigned/totalProjects*100:0,'#e74c3c')+
-    metricWithBar('ti-check','Installation Completed',installCompleted,`${totalProjects?Math.round(installCompleted/totalProjects*100):0}% · Pre-Commissioning done`,'#34c98a',totalProjects?installCompleted/totalProjects*100:0,'#34c98a')+
+    `<div class="metric" style="--mc:#8b92b0;cursor:pointer;" onclick="povShowVnfList()"><div class="micon"><i class="ti ti-file-off"></i></div><div class="mlbl">Vendor Not Finalized</div><div class="mval">${vnfCnt}</div><div class="msub">${totalProjects?Math.round(vnfCnt/totalProjects*100):0}% · PE assigned, no vendor date · click for list</div></div>`+
+    metricWithBar('ti-check','Installation Completed',`${totalProjects?Math.round(installCompleted/totalProjects*100):0}% · Pre-Commissioning done`,'#34c98a',totalProjects?installCompleted/totalProjects*100:0,'#34c98a')+
     metricWithBar('ti-circle-check','Project Completed',completed,`${totalProjects?Math.round(completed/totalProjects*100):0}% · all workplan done`,'#0d9488',totalProjects?completed/totalProjects*100:0,'#0d9488')+
 
     metricWithBar('ti-loader','On Going',inProcess,`${totalProjects?Math.round(inProcess/totalProjects*100):0}% · assigned, install pending`,'#f5a623',totalProjects?inProcess/totalProjects*100:0,'#f5a623')+
@@ -3651,7 +3653,7 @@ function clearRPTFilters(){
       ${row('Vendor finalized, DPR not started','',o.ovNS-o.ovNSv,'#f5a623',1)}
       <div style="margin-top:14px;padding:12px;background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.25);border-radius:8px;">
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px;">Why the Reports card shows ${o.rep} (work started)</div>
-        ${line('Actual On going',o.ovA)}${line('+ Handover pending (installation done, DPR exists)',o.rH)}${line('+ On hold / Cancelled with DPR',o.rHC)}${o.rOth?line('+ Other',o.rOth):''}
+        ${line('Actual On going',o.ovA)}${line('+ Handover pending (installation done, DPR exists)',o.rH)}${line('+ On hold / Cancelled with DPR',o.rHC)}${o.rOth?line('+ Other (incl. vendor not finalized)',o.rOth):''}
         <div style="border-top:1px solid var(--border2);margin-top:4px;padding-top:4px;">${line('= Reports On Going',o.rep)}</div>
       </div>
     </div>
@@ -3699,13 +3701,13 @@ if(!groups[g])groups[g]={count:0,size:0,completed:0,inProcess:0,pending:0,notAss
     if(m.installStatus==='done')tInstallCompleted++;
        {
       const _h=povHoldInfo(x),_hc=_h.onHold||_h.cancelled;
-      if(peAssigned&&!_hc&&m.installStatus!=='done'&&m.status!=='done'){
+      if(peAssigned&&!_hc&&vendorFinalizeDate(x)&&m.installStatus!=='done'&&m.status!=='done'){
         tOv++;
         if(m.status==='wip')ovA++;                          // work started (DPR entries exist)
         else{ovNS++;if(!vendorFinalizeDate(x))ovNSv++;}     // not started yet (no DPR entry)
       }
-      if(m.status==='wip'&&!(peAssigned&&!_hc&&m.installStatus!=='done')){   // counted in Reports 'On Going' but not in Overview 'On Going'
-        if(_hc)rHC++;else if(m.installStatus==='done')rH++;else rOth++;
+      if(m.status==='wip'&&!(peAssigned&&!_hc&&vendorFinalizeDate(x)&&m.installStatus!=='done'&&m.status!=='done')){   // counted in Reports 'On Going' but not in Overview 'On Going'
+        if(_hc)rHC++;else if(m.installStatus==='done')rH++;else rOth++;   // rOth includes Vendor Not Finalized with DPR entries
       }
     }
   });
@@ -6359,7 +6361,7 @@ function hrcShowList(rid,key){
   const _origBuildPOV=buildPOV;
   buildPOV=function(){_origBuildPOV.apply(this,arguments);povWireDrill();};
 
-  const METRIC_KEYS=['total','size','notassigned','installcompleted','completed','inprocess','handover'];
+  const METRIC_KEYS=['total','size','notassigned','vnf','installcompleted','completed','inprocess','handover'];
 
   function povWireDrill(){
     document.querySelectorAll('#pov-metrics .metric').forEach((c,i)=>{
@@ -6401,10 +6403,11 @@ function hrcShowList(rid,key){
     if(_povDelayBucket)rows=rows.filter(x=>povUpdBucketOf(x)===_povDelayBucket);
     if(key==='notassigned')      rows=rows.filter(x=>{const h=povHoldInfo(x);return !lv(x,LEAD_COL.PE)&&!h.onHold&&!h.cancelled;});
     else if(key==='installcompleted')rows=rows.filter(x=>computeProjectMetrics(lv(x,LEAD_COL.PID)).installStatus==='done');
-    else if(key==='completed')   rows=rows.filter(x=>computeProjectMetrics(lv(x,LEAD_COL.PID)).status==='done');
+    else if(key==='completed')   rows=rows.filter(x=>hrcBucket(x)==='done');
+    else if(key==='vnf')         rows=rows.filter(x=>hrcBucket(x)==='vnf');
     else if(key==='delayed')     rows=rows.filter(x=>{const d=povComputeDelay(x);return d&&d.delayBy>0&&!d.isDone;});
-    else if(key==='inprocess')   rows=rows.filter(x=>{const h=povHoldInfo(x);if(h.onHold||h.cancelled||!lv(x,LEAD_COL.PE))return false;const m=computeProjectMetrics(lv(x,LEAD_COL.PID));return m.installStatus!=='done'&&m.status!=='done';});
-    else if(key==='handover')    rows=rows.filter(x=>{const h=povHoldInfo(x);if(h.onHold||h.cancelled)return false;const m=computeProjectMetrics(lv(x,LEAD_COL.PID));return m.installStatus==='done'&&m.status!=='done';});
+    else if(key==='inprocess')   rows=rows.filter(x=>hrcBucket(x)==='ongoing');
+    else if(key==='handover')    rows=rows.filter(x=>hrcBucket(x)==='handover');
     else if(key.startsWith('city:'))  rows=rows.filter(x=>lv(x,LEAD_COL.CITY)===key.slice(5));
     else if(key.startsWith('size:'))  rows=rows.filter(x=>sizeCategoryOf(x)===key.slice(5));
     else if(key.startsWith('bucket:'))rows=rows.filter(x=>povUpdBucketOf(x)===key.slice(7));
@@ -6412,7 +6415,7 @@ function hrcShowList(rid,key){
   }
 
   function povDrillTitle(key){
-    const m={total:'Total Projects',size:'Total Project Size',notassigned:'Not Assigned',installcompleted:'Installation Completed',completed:'Project Completed',inprocess:'On Going',handover:'Handover Pending',delayed:'Delayed Projects'};
+    const m={total:'Total Projects',size:'Total Project Size',notassigned:'Not Assigned',vnf:'Vendor Not Finalized',installcompleted:'Installation Completed',completed:'Project Completed',inprocess:'On Going',handover:'Handover Pending',delayed:'Delayed Projects'};
     if(m[key])return m[key];
     if(key.startsWith('city:'))return 'Projects in '+key.slice(5);
     if(key.startsWith('size:'))return key.slice(5)+' Size Projects';
@@ -7254,6 +7257,22 @@ function povShowCityDetail(idx){
     <div class="table-wrap" style="overflow:auto;"><table style="font-size:12px;width:100%;"><thead><tr><th>PE</th><th style="text-align:right;">Projects</th><th style="text-align:right;">Completed</th><th style="text-align:right;">Rate</th></tr></thead><tbody>${peRows}</tbody></table></div>
   </div>`;
   ov.style.display='flex';
+}
+
+function povShowVnfList(){
+  const rows=povGetBaseRows().filter(x=>hrcBucket(x)==='vnf');
+  const today=new Date();today.setHours(0,0,0,0);
+  const body=rows.map((x,i)=>{
+    const pid=lv(x,LEAD_COL.PID),m=computeProjectMetrics(pid);
+    return `<tr><td>${i+1}</td><td><b>${pemrEsc(lv(x,LEAD_COL.PNAME)||pid)}</b><div style="font-size:10px;color:var(--muted);">${pemrEsc(pid)}</div></td><td>${pemrEsc(lv(x,LEAD_COL.CITY))||'—'}</td><td>${pemrEsc(lv(x,LEAD_COL.CITYMGR))||'—'}</td><td>${pemrEsc(lv(x,LEAD_COL.PE))||'—'}</td><td style="text-align:right;">${pemrEsc(String(lv(x,LEAD_COL.SIZE)||'—'))}</td><td style="text-align:right;">${m.weightedPct||0}%</td></tr>`;
+  }).join('')||'<tr><td colspan="7" class="empty">No projects</td></tr>';
+  pmvModal(`<div class="pmr-modal" style="max-width:900px;max-height:90vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+      <div><div style="font-size:15px;font-weight:600;">Vendor Not Finalized</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${rows.length} project(s) · PE assigned, no vendor finalize date (col AB), not on hold / cancelled</div></div>
+      <button onclick="pemrCloseDay()" style="background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <div style="overflow:auto;"><table style="font-size:12px;width:100%;"><thead><tr><th>#</th><th>Project</th><th>City</th><th>City Manager</th><th>PE</th><th style="text-align:right;">Size</th><th style="text-align:right;">Progress</th></tr></thead><tbody>${body}</tbody></table></div>
+  </div>`);
 }
 
 function povShowHoldList(kind){
